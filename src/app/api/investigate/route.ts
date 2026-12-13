@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const id = typeof body.id === "string" ? body.id : "";
     if (!id) return NextResponse.json({ ok: false, error: "A demand record ID is required." }, { status: 400 });
-    const found = await pool.query("SELECT id,title,description,buyer_name,source_url,source_name,country,deadline_at FROM demand_signals WHERE id=$1 LIMIT 1", [id]);
+    const found = await pool.query("SELECT id,title,description,buyer_name,source_url,source_name,country,deadline_at,status FROM demand_signals WHERE id=$1 LIMIT 1", [id]);
     if (!found.rowCount) return NextResponse.json({ ok: false, error: "Demand record not found." }, { status: 404 });
     const demand = found.rows[0];
     const sourceUrl = safeUrl(demand.source_url || "");
@@ -93,6 +93,19 @@ export async function POST(request: NextRequest) {
       [id, sourceText || "Original source could not be extracted. No verification conclusion can be made.", sourceStatus, buyerStatus]
     );
 
+    if (demand.status !== "human_accepted") {
+      await pool.query("INSERT INTO agent_activity (action,status,summary,source_url) VALUES ('buyer_investigation','completed',$1,$2)",[`Buyer evidence reviewed for ${demand.title}. Supplier sourcing was held until a human accepts the buyer lead.`,sourceUrl.toString()]);
+      return NextResponse.json({
+        ok:true,demandTitle:demand.title,
+        verification:{
+          demand:{status:sourceStatus,explicitDemandLanguage:demandCheck.demandLanguage,closedOrOverdue:demandCheck.closedOrOverdue,deadlineText:demandCheck.deadlineText,sourceExtracted:sourceText.length>200,evidenceUrl:sourceUrl.toString()},
+          buyer:{status:buyerStatus,namedBuyerFoundInSource:buyerCheck.nameFound,officialDomainSignal:buyerCheck.institutionalDomain,organisationDetailsFound:buyerCheck.organisationSignals,verified:false,evidenceUrl:sourceUrl.toString()}
+        },
+        candidates:[],
+        investigation:{demandId:id,sourceStatus,buyerStatus,sourceExtracted:sourceText.length>200,explicitDemandLanguage:demandCheck.demandLanguage,closedOrExpiredLanguage:demandCheck.closedOrOverdue,supplierCandidates:0,buyerVerified:false,dealReady:false},
+        note:"Buyer evidence was researched. Supplier discovery and matching are intentionally held until you manually accept this buyer lead in Demand Inbox."
+      });
+    }
     const need = [demand.title, demand.description || "", sourceText.slice(0, 6000)].join(" ");
     const supplierQuery = `Find official company websites for manufacturers, distributors or service providers capable of fulfilling this exact requirement: ${String(demand.title).slice(0,180)}. Need: ${String(demand.description || "").slice(0,500)}. Return companies with direct evidence on their own websites of relevant products/services, company identity and contact/about pages. Exclude directories, marketplaces, news, job listings and the buyer itself. ${demand.country ? "Include suppliers able to serve " + demand.country + " and international suppliers." : "Search globally."}`;
     const supplierSearch = await fetch("https://api.tavily.com/search", {
