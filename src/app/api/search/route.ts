@@ -4,11 +4,11 @@ import { pool } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-type TavilyResult = { title?: string; url?: string; content?: string; score?: number; published_date?: string };
+type TavilyResult = { title?: string; url?: string; content?: string; raw_content?: string; score?: number; published_date?: string };
 
 function qualifyDemand(item: TavilyResult, url: URL) {
   const title = item.title || "";
-  const content = item.content || "";
+  const content = `${item.content || ""} ${item.raw_content || ""}`;
   const text = `${title} ${content}`.toLowerCase();
   const reasons: string[] = [];
   let score = 0;
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
         topic: "general",
         max_results: 12,
         include_answer: false,
-        include_raw_content: false
+        include_raw_content: true
       }),
       signal: AbortSignal.timeout(25000)
     });
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       if (!item.url || !item.title) continue;
       let validUrl: URL;
       try { validUrl = new URL(item.url); if (!["http:", "https:"].includes(validUrl.protocol)) continue; } catch { continue; }
-      const content = (item.content || "").slice(0, 5000);
+      const content = (item.raw_content || item.content || "").slice(0, 12000);
       const qualification = qualifyDemand(item, validUrl);
       const hash = createHash("sha256").update(validUrl.toString()).digest("hex");
       try {
@@ -108,8 +108,10 @@ export async function POST(request: NextRequest) {
           `INSERT INTO demand_signals
            (title, description, category, source_name, source_url, source_published_at,
             evidence_summary, confidence, status, content_hash, qualification_score,
-            qualification_status, qualification_reasons, demand_type, qualified_at)
-           VALUES ($1,$2,'Unclassified',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+            qualification_status, qualification_reasons, demand_type, qualified_at,
+            source_verification_status, buyer_verification_status, supplier_match_status,
+            commercial_status, deal_readiness_score)
+           VALUES ($1,$2,'Unclassified',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'content_retrieved','unverified','not_started','not_assessed',0)
            ON CONFLICT (content_hash) DO NOTHING
            RETURNING id`,
           [item.title.slice(0,240), content || null, validUrl.hostname, validUrl.toString(),
@@ -138,7 +140,7 @@ export async function POST(request: NextRequest) {
       })),
       savedCount: saved.length,
       shortlistedCount: results.filter((item) => item.url && qualifyDemand(item, new URL(item.url)).eligible).length,
-      note: "Only sources scoring 90+ with explicit buyer-intent evidence enter the shortlist. Scores are evidence-quality heuristics, not proven win probabilities; shortlisted buyers and requirements still need human verification."
+      note: "Scores measure evidence strength only. A source is not a verified buyer lead or deal-ready opportunity until buyer identity, live demand, supplier fit and commercial feasibility are separately verified. No profit or win rate is guaranteed."
     });
   } catch (error) {
     console.error("demand_search_failed", error);
