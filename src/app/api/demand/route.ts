@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
            COUNT(*)::int AS total,
            COUNT(*) FILTER (WHERE discovered_at >= date_trunc('day', NOW()))::int AS added_today,
            COUNT(*) FILTER (WHERE status IN ('needs_review','new'))::int AS needs_review,
-           COUNT(*) FILTER (WHERE buyer_identity_status = 'verified')::int AS verified_buyers,
            COUNT(*) FILTER (WHERE qualification_status = 'shortlisted')::int AS shortlisted,
            COUNT(*) FILTER (WHERE buyer_verification_status = 'verified')::int AS verified_buyers,
            COUNT(*) FILTER (WHERE supplier_match_status = 'matched')::int AS supplier_matched,
