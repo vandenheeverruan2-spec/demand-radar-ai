@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
         }
         await pool.query(
           "INSERT INTO supplier_evidence (supplier_id,claim_type,claim,source_url,source_name,confidence,verified) VALUES ($1,'public_search_result',$2,$3,$4,$5,false)",
-          [supplierId, evidence || title, url.toString(), url.hostname, typeof candidate.score === "number" ? Math.max(0,Math.min(1,candidate.score)) : null]
+          [supplierId, evidence || title, url.toString(), url.hostname, null]
         );
       }
     }
