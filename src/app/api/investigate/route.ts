@@ -19,7 +19,7 @@ function safeUrl(value: string) {
 }
 
 function cleanText(value: string) {
-  return value.replace(/\\s+/g, " ").trim();
+  return value.replace(/\s+/g, " ").trim();
 }
 function hasAny(text: string, patterns: RegExp[]) { return patterns.some((p) => p.test(text)); }
 
@@ -27,7 +27,7 @@ function assessDemand(text: string) {
   const t = text.toLowerCase();
   const closed = hasAny(t, [/tender closed/, /submission deadline passed/, /contract awarded/, /opportunity expired/, /cancelled/, /canceled/, /withdrawn/, /no longer accepting bids/]);
   const demandLanguage = hasAny(t, [/request for quotation/, /request for proposal/, /invitation to tender/, /invitation to bid/, /submit (a |your )?(bid|quotation|proposal)/, /supplier wanted/, /seeking suppliers/, /supply and deliver/, /procurement notice/, /bids are invited/]);
-  const deadlineText = t.match(/(?:closing date|submission deadline|deadline|tender closes|submit by)[:\\s-]{0,30}([a-z0-9 ,./-]{5,35})/i)?.[1] || "";
+  const deadlineText = t.match(/(?:closing date|submission deadline|deadline|tender closes|submit by)[:\s-]{0,30}([a-z0-9 ,./-]{5,35})/i)?.[1] || "";
   const futureDeadline = deadlineText ? Date.parse(deadlineText) : NaN;
   const overdue = Number.isFinite(futureDeadline) && futureDeadline < Date.now();
   const open = !closed && !overdue && demandLanguage;
@@ -37,7 +37,7 @@ function assessDemand(text: string) {
 function assessBuyer(text: string, buyerName: string, sourceHost: string) {
   const t = text.toLowerCase();
   const nameFound = buyerName.length > 2 && t.includes(buyerName.toLowerCase());
-  const institutionalDomain = /(^|\\.)(gov|gov\\.[a-z]{2,}|gc\\.ca|europa\\.eu|int)$/.test(sourceHost) || /\\.gov\\.[a-z]{2,}$/.test(sourceHost);
+  const institutionalDomain = /(^|\\.)(gov|gov\.[a-z]{2,}|gc\\.ca|europa\\.eu|int)$/.test(sourceHost) || /\\.gov\.[a-z]{2,}$/.test(sourceHost);
   const organisationSignals = /about us|contact us|procurement|company registration|registered office|head office|corporate information/.test(t);
   return {
     status: institutionalDomain && (nameFound || organisationSignals) ? "official_domain_evidence_manual_confirmation" : nameFound ? "name_mentioned_manual_confirmation" : "unconfirmed",
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
       const aboutEvidence = /about us|who we are|our company|company profile|registered office|head office/.test(lower);
       const capabilityEvidence = hasAny(lower, [/products/, /services/, /manufactur/, /distribut/, /install/, /supply/, /solutions/]) && capabilityScore(need, combined).shared.length > 0;
       const locationMatch = combined.match(/(?:address|head office|located in|based in|office)[:\\s,-]{0,20}([a-z0-9 ,.-]{5,80})/i);
-      const emailMatch = combined.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}/i);
+      const emailMatch = combined.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
       const phoneMatch = combined.match(/(?:\\+?\\d[\\d ()-]{7,}\\d)/);
       const fit = capabilityScore(need, combined);
       const gaps = [];
