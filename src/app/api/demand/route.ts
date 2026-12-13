@@ -12,9 +12,10 @@ export async function GET(request: NextRequest) {
       pool.query(
         `SELECT id, title, description, buyer_name, category, industry, region, country,
                 source_name, source_url, source_published_at, discovered_at, status,
-                evidence_summary, confidence
+                evidence_summary, confidence, qualification_score, qualification_status,
+                qualification_reasons, demand_type
          FROM demand_signals
-         ORDER BY discovered_at DESC
+         ORDER BY qualification_score DESC, discovered_at DESC
          LIMIT $1 OFFSET $2`,
         [limit, offset]
       ),
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest) {
            COUNT(*)::int AS total,
            COUNT(*) FILTER (WHERE discovered_at >= date_trunc('day', NOW()))::int AS added_today,
            COUNT(*) FILTER (WHERE status IN ('needs_review','new'))::int AS needs_review,
-           COUNT(*) FILTER (WHERE buyer_identity_status = 'verified')::int AS verified_buyers
+           COUNT(*) FILTER (WHERE buyer_identity_status = 'verified')::int AS verified_buyers,
+           COUNT(*) FILTER (WHERE qualification_status = 'shortlisted')::int AS shortlisted
          FROM demand_signals`
       )
     ]);
