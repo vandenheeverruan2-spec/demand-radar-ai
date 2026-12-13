@@ -92,3 +92,22 @@
 .signal-meta,.signal-source{overflow-wrap:anywhere}
 @media(max-width:900px){.attention-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.attention-panel{padding:13px}.inbox-toolbar{align-items:stretch;flex-direction:column}.inbox-toolbar label{justify-content:space-between}.inbox-toolbar select{flex:1;max-width:65%}.section-heading{align-items:flex-start}.signal-row{gap:9px}.signal-main{min-width:100%;order:2}.signal-symbol{order:1}.signal-meta,.signal-source{order:3}.signal-row>.status{order:4}.signal-row>.filter-btn{order:5}}
+
+
+/* Buyer vs seller visual system: buyers stay red/light; suppliers use dark charcoal */
+.party-label{display:inline-flex;align-items:center;width:max-content;border-radius:5px;padding:5px 8px;font-size:8px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
+.buyer-label{background:#fff0f0;color:#b9141a;border:1px solid #f0c9cb}
+.buyer-lead-row{position:relative;background:#fff}
+.buyer-lead-row .signal-symbol{background:#fff0f0;color:#c51d24}
+.seller-card{background:#202124!important;border:1px solid #35373b!important;color:#f5f5f5!important;box-shadow:0 4px 12px #11111112}
+.seller-card .seller-card-label{display:inline-flex;background:#383a3f;color:#fff;border:1px solid #505258;border-radius:5px;padding:5px 8px;font-size:8px;font-weight:800;letter-spacing:.8px;margin-bottom:12px}
+.seller-card .signal-symbol{background:#3a3c41;color:#f5f5f5}
+.seller-card .candidate-name strong{color:#fff}
+.seller-card .candidate-name span,.seller-card p,.seller-card>small,.seller-card .candidate-location{color:#c3c5ca}
+.seller-card .status-needs-review{background:#51452c;color:#ffdb8c;border:1px solid #6c5a36}
+.seller-card .candidate-links a{color:#ff777b}
+.seller-card .filter-btn{background:#36383d;border-color:#55585f;color:#fff}
+.seller-card ul{color:#c3c5ca;font-size:10px;line-height:1.5}
+.seller-card .candidate-top{align-items:flex-start}
+.seller-card .candidate-name{overflow-wrap:anywhere}
+@media(max-width:720px){.party-label{order:0}.seller-card{padding:13px}}
