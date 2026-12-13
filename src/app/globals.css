@@ -179,3 +179,11 @@
 .match-decision{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #eee;padding-top:12px}
 .match-decision .status{margin-right:auto}
 @media(max-width:720px){.deal-match-grid{grid-template-columns:1fr}.match-decision{align-items:stretch}.match-decision .primary-btn,.match-decision .filter-btn{justify-content:center;flex:1}.match-demand-card .primary-btn{width:100%}}
+
+/* Supplier verification checklist */
+.verification-checklist{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #e6e6e9;border-radius:8px;background:#f8f8f9}
+.verification-checklist>strong{font-size:8px;letter-spacing:.7px;color:#a9181e}
+.verification-checklist>small{font-size:9px;color:#777b83;line-height:1.45}
+.verification-item{display:flex;align-items:center;gap:8px;font-size:10px;color:#34363b;cursor:pointer}
+.verification-item input{accent-color:#d71920;width:14px;height:14px}
+.verification-checklist .filter-btn{justify-self:start}
