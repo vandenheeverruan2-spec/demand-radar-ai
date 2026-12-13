@@ -95,8 +95,8 @@ export async function POST(request: NextRequest) {
       LIMIT 250
     `);
     let created=0, updated=0;
-    const proposed:any[]=[];
-    for (const supplier of supplierResult.rows) {
+    const proposed:ProposedMatch[]=[];
+    for (const supplier of supplierResult.rows as SupplierRow[]) {
       const fit=scoreMatch(demand,supplier);
       if (fit.score < 20) continue;
       const rationale = `${fit.label}. Requirement overlap ${fit.keyword}/100; category signal ${fit.categoryFit ? "found" : "not found"}; location signal ${fit.geoFit ? "found" : "not established"}. This is a research score, not a win probability.`;
