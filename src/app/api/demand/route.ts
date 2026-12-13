@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
                 qualification_reasons, demand_type, source_verification_status,
                 buyer_verification_status, supplier_match_status, commercial_status, deal_readiness_score
          FROM demand_signals
+         WHERE qualification_status = 'shortlisted'
          ORDER BY qualification_score DESC, discovered_at DESC
          LIMIT $1 OFFSET $2`,
         [limit, offset]
@@ -30,7 +31,8 @@ export async function GET(request: NextRequest) {
            COUNT(*) FILTER (WHERE buyer_verification_status IS DISTINCT FROM 'verified')::int AS pending_buyer_checks,
            COUNT(*) FILTER (WHERE supplier_match_status IN ('matched','candidates_found_unverified'))::int AS supplier_matched,
            COUNT(*) FILTER (WHERE commercial_status = 'feasible' AND buyer_verification_status = 'verified' AND supplier_match_status = 'matched')::int AS deal_ready
-         FROM demand_signals`
+         FROM demand_signals
+         WHERE qualification_status = 'shortlisted'`
       )
     ]);
     const stats = totals.rows[0];
