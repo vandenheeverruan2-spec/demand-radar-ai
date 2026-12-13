@@ -23,3 +23,19 @@
 .load-more-wrap{display:flex;justify-content:center;padding:14px;background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 9px 9px}.load-more{padding:10px 16px}.load-more:disabled{opacity:.6;cursor:wait}
 
 .status-qualified{background:#e7f7ed;color:#126b35;border:1px solid #b8e4c6}
+
+
+/* Supplier investigation results */
+.investigation-panel{margin:18px 0 24px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:17px}
+.supplier-candidate-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.supplier-candidate-card{border:1px solid #e8e8eb;border-radius:9px;padding:14px;min-width:0}
+.candidate-top{display:flex;align-items:center;gap:10px}
+.candidate-name{flex:1;min-width:0}
+.candidate-name strong,.candidate-name span{display:block;overflow-wrap:anywhere}
+.candidate-name strong{font-size:12px}.candidate-name span{font-size:9px;color:#858990;margin-top:4px}
+.candidate-location{font-size:10px;margin:13px 0 8px;color:#50535a;line-height:1.5}
+.supplier-candidate-card p{font-size:10px;color:#777b83;line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+.candidate-links{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:9px}
+.candidate-links a{display:inline-flex;align-items:center;gap:4px;color:var(--red);font-size:9px;font-weight:700;text-decoration:none}
+.supplier-candidate-card>small{font-size:8px;color:#999da3}
+@media(max-width:720px){.investigation-panel{padding:13px}.supplier-candidate-list{grid-template-columns:1fr}.candidate-top{flex-wrap:wrap}.candidate-name{min-width:calc(100% - 55px)}}
