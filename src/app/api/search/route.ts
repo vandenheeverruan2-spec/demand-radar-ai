@@ -71,7 +71,7 @@ function qualifyDemand(item: TavilyResult, url: URL) {
 
   const hasBuyerIntent = formalNotice || directBuyerAsk;
   const credibleSource = procurementDomain || buyerOwnedDomain;
-  const eligible = score >= 45 && !guide && !closed;
+  const eligible = score >= 20 && !guide && !closed;
   const strengths = reasons.filter((reason) => !/needs verification|not supplied|not detected|rejected|more than one year/i.test(reason));
   const weaknesses = reasons.filter((reason) => /needs verification|not supplied|not detected|rejected|more than one year/i.test(reason));
   if (!hasBuyerIntent) weaknesses.push("No explicit tender, RFQ, RFP or direct buyer request detected");
@@ -95,8 +95,8 @@ export async function POST(request: NextRequest) {
     const query = typeof body.query === "string" ? body.query.trim() : "";
     if (query.length > 180) return NextResponse.json({ ok: false, error: "Search terms must be 180 characters or fewer." }, { status: 400 });
     const demandQuery = query
-      ? `Find live, currently open buyer procurement opportunities for ${query}: official tender notices, requests for quotation (RFQ), requests for proposal (RFP), invitations to bid, supplier requests and company purchasing requirements. Prioritise original buyer or official procurement portal pages with submission instructions, scope, quantities and closing dates. Exclude explainers, templates, blogs, training pages, awarded or expired contracts.`
-      : `Find current global commercial buying demand across all industries and countries: live official tenders, requests for quotation (RFQ), requests for proposal (RFP), invitations to bid, supplier requests and company purchasing requirements. Prioritise original buyer notices and official procurement portals. Include products and services, public and private buyers, with submission instructions, scope, quantities or deadlines where available. Exclude procurement guides, templates, blogs, news summaries, awarded and expired opportunities.`;
+      ? `Find real commercial buying demand for ${query} across public and private buyers worldwide. Search official tenders, RFQs, RFPs, requests for bids, procurement notices, supplier sourcing requests, company purchasing pages, buyer requests, contract opportunities, subcontracting requirements and organisations seeking vendors. Prioritise original buyer pages and exclude explainers, templates, blogs, training pages, awarded or expired contracts.`
+      : `Find current global commercial buying demand across all industries and countries: official tenders, RFQs, RFPs, requests for bids, procurement notices, private company purchasing requirements, supplier sourcing requests, buyer requests, subcontracting opportunities, contract opportunities and organisations seeking vendors. Search buyer phrasing across public and private sectors. Include products and services, scope, quantities, locations and deadlines where available. Exclude procurement guides, templates, blogs, news summaries, awarded and expired opportunities.`;
 
     const response = await fetch("https://api.tavily.com/search", {
       method: "POST",
@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
         query: demandQuery,
         search_depth: "advanced",
         topic: "general",
-        max_results: 12,
+        max_results: 20,
         include_answer: false,
         include_raw_content: true
       }),
@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
       })),
       savedCount: saved.length,
       shortlistedCount: results.filter((item) => item.url && qualifyDemand(item, new URL(item.url)).eligible).length,
-      note: "Signals scoring 45+ are saved for review; lower scores remain visible in search results. Scores measure public evidence strength, not buyer verification or win probability. Human checks are required before any commercial action."
+      note: "Signals scoring 20+ are saved for review; very weak hits remain visible in search results. Scores measure public evidence strength, not buyer verification or win probability. Human checks are required before any commercial action."
     });
   } catch (error) {
     console.error("demand_search_failed", error);
