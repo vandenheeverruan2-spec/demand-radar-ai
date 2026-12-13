@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const limit = Math.min(50, Math.max(1, Number(params.get("limit")) || 20));
     const offset = Math.max(0, Number(params.get("offset")) || 0);
-    const [result, totals] = await Promise.all([
+    const [result, totals, accepted] = await Promise.all([
       pool.query(
         `SELECT id, title, description, buyer_name, category, industry, region, country,
                 source_name, source_url, source_published_at, discovered_at, status,
@@ -37,12 +37,14 @@ export async function GET(request: NextRequest) {
            COUNT(*) FILTER (WHERE commercial_status = 'feasible' AND buyer_verification_status = 'verified' AND supplier_match_status = 'matched')::int AS deal_ready
          FROM demand_signals
          WHERE qualification_score >= 20 OR qualification_status IS NULL`
-      )
+      ),
+      pool.query(`SELECT id,title,description,buyer_name,category,country,source_name,source_url,discovered_at,status,qualification_score FROM demand_signals WHERE status='human_accepted' ORDER BY updated_at DESC LIMIT 100`)
     ]);
     const stats = totals.rows[0];
     return NextResponse.json({
       ok: true,
       signals: result.rows,
+      accepted_signals: accepted.rows,
       stats,
       pagination: { limit, offset, returned: result.rows.length, hasMore: offset + result.rows.length < stats.total }
     });
