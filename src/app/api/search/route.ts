@@ -9,18 +9,25 @@ type TavilyResult = { title?: string; url?: string; content?: string; raw_conten
 function classifyCategory(item: TavilyResult) {
   const text = `${item.title || ""} ${item.content || ""} ${item.raw_content || ""}`.toLowerCase();
   const rules: [string, RegExp][] = [
-    ["Energy & Renewables", /solar|wind farm|battery storage|renewable energy|power generation|electrical grid/],
-    ["Industrial & Manufacturing", /manufactur|industrial equipment|machinery|factory|production line|automation/],
-    ["Construction & Infrastructure", /construction|civil works|building works|infrastructure|roadworks|engineering works/],
-    ["IT & Technology", /software|cloud services|cybersecurity|information technology|data centre|it services/],
-    ["Transport & Logistics", /logistics|freight|transport|shipping|fleet|warehousing/],
-    ["Healthcare & Medical", /medical supplies|healthcare|hospital equipment|pharmaceutical|clinical/],
-    ["Food & Agriculture", /agriculture|food supply|farming|fertilizer|grain|livestock/],
-    ["Professional Services", /consulting|audit services|legal services|training services|professional services/],
-    ["Facilities & Maintenance", /facility management|cleaning services|maintenance services|security services|building maintenance/],
-    ["Water & Environment", /water treatment|waste management|environmental services|sewage|recycling/]
+    ["Energy & Renewables", /solar|photovoltaic|wind farm|renewable energy|battery storage|power generation|electrical grid|substation|transformer/],
+    ["Industrial & Manufacturing", /manufactur|industrial equipment|machinery|factory|production line|automation|motor control|switchgear|mcc|control panel/],
+    ["Construction & Infrastructure", /construction|civil works|building works|infrastructure|roadworks|engineering works|structural|renovation/],
+    ["IT & Technology", /software|cloud services|cybersecurity|information technology|data centre|it services|hardware|network infrastructure/],
+    ["Transport & Logistics", /logistics|freight|transport|shipping|fleet|warehousing|distribution|cargo/],
+    ["Healthcare & Medical", /medical supplies|healthcare|hospital equipment|pharmaceutical|clinical|diagnostic|medical devices/],
+    ["Food & Agriculture", /agriculture|food supply|farming|fertilizer|grain|livestock|irrigation|agri/],
+    ["Professional Services", /consulting|audit services|legal services|training services|professional services|accounting|recruitment/],
+    ["Facilities & Maintenance", /facility management|cleaning services|maintenance services|security services|building maintenance|electrical maintenance|hvac/],
+    ["Water & Environment", /water treatment|waste management|environmental services|sewage|recycling|water supply/],
+    ["Mining & Resources", /mining|minerals|ore processing|quarry|oil and gas|petroleum|drilling/],
+    ["Telecommunications", /telecommunications|telecom|fibre optic|broadband|mobile network|radio network/],
+    ["Retail & Consumer Goods", /retail|consumer goods|packaging|apparel|clothing|furniture|household goods/],
+    ["Other / Unclassified", /./]
   ];
-  return rules.find(([, pattern]) => pattern.test(text))?.[0] || "Other / Unclassified";
+  const ranked = rules.map(([name, pattern]) => ({name, hits:(text.match(new RegExp(pattern.source, "gi")) || []).length}))
+    .filter((item) => item.name !== "Other / Unclassified" && item.hits > 0)
+    .sort((a,b) => b.hits-a.hits);
+  return ranked[0]?.name || "Other / Unclassified";
 }
 
 function qualifyDemand(item: TavilyResult, url: URL) {
