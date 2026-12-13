@@ -94,7 +94,8 @@ export async function POST(request: NextRequest) {
           );
           supplierId = inserted.rows[0].id;
         }
-        const evidence = String(candidate.raw_content || candidate.content || "").slice(0,5000);\n        candidateCards.push({ name:title.slice(0,240), website:url.origin, sourceUrl:url.toString(), evidence:evidence.slice(0,700), location:"", status:"Location not independently confirmed" });
+        const evidence = String(candidate.raw_content || candidate.content || "").slice(0,5000);
+        candidateCards.push({ name:title.slice(0,240), website:url.origin, sourceUrl:url.toString(), evidence:evidence.slice(0,700), location:"", status:"Location not independently confirmed" });
         const matchScore = overlapScore(need, title + " " + evidence);
         const already = await pool.query("SELECT id FROM matches WHERE demand_signal_id=$1 AND supplier_id=$2 LIMIT 1", [id, supplierId]);
         if (!already.rowCount) {
@@ -120,7 +121,9 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json({
       ok: true,
-      demandTitle: demand.title,\n      candidates: candidateCards,\n      investigation: { demandId: id, sourceStatus, buyerStatus, sourceExtracted, explicitDemandLanguage: explicitDemand, closedOrExpiredLanguage: closed, supplierCandidates, buyerVerified: false, dealReady: false },
+      demandTitle: demand.title,
+      candidates: candidateCards,
+      investigation: { demandId: id, sourceStatus, buyerStatus, sourceExtracted, explicitDemandLanguage: explicitDemand, closedOrExpiredLanguage: closed, supplierCandidates, buyerVerified: false, dealReady: false },
       note: "Supplier candidates are discovery suggestions, not verified suppliers or confirmed matches. A human must verify buyer identity, live demand, supplier capability, pricing, stock, delivery and commercial terms."
     });
   } catch (error) {
