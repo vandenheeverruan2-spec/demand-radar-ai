@@ -12,7 +12,10 @@ function overlap(need: string[], evidence: string[]) {
   const set = new Set(evidence);
   return Math.round(100 * need.filter(x => set.has(x)).length / Math.max(1, Math.min(need.length, 12)));
 }
-function scoreMatch(demand: any, supplier: any) {
+type DemandRow = { id:string; title:string; description:string|null; category:string|null; quantity:string|null; evidence_summary:string|null; country:string|null; buyer_name:string|null; source_url:string|null };
+type SupplierRow = { id:string; legal_name:string; website:string|null; country:string|null; industry:string|null; identity_status:string; evidence_text:string; official_pages:number; capability_evidence:number; verified_evidence:number };
+type ProposedMatch = { matchId:string; supplierId:string; supplierName:string; website:string|null; score:number; label:string; gaps:string[]; components:{requirementOverlap:number;categorySignal:boolean;locationSignal:boolean;officialPages:boolean;capabilityEvidence:boolean;humanVerified:boolean} };
+function scoreMatch(demand: DemandRow, supplier: SupplierRow) {
   const requirement = [demand.title, demand.description, demand.category, demand.quantity, demand.evidence_summary].filter(Boolean).join(" ");
   const evidence = [supplier.industry, supplier.evidence_text, supplier.legal_name].filter(Boolean).join(" ");
   const keyword = overlap(terms(requirement), terms(evidence));
@@ -69,7 +72,8 @@ export async function POST(request: NextRequest) {
         await pool.query("INSERT INTO agent_activity (action,status,summary) VALUES ('match_rejected','completed',$1)",[`Human rejected ${found.rows[0].legal_name} for ${found.rows[0].title}.`]);
         return NextResponse.json({ok:true,status:"rejected_by_human"});
       }
-      const deal = await pool.query(`INSERT INTO deals (match_id,title,stage,owner_approval_required,approved_at) VALUES ($1,$2,'human_approved',true,NOW()) ON CONFLICT DO NOTHING RETURNING id,stage`,[matchId,`${found.rows[0].title} × ${found.rows[0].legal_name}`]);
+      const existingDeal = await pool.query("SELECT id,stage FROM deals WHERE match_id=$1 ORDER BY created_at DESC LIMIT 1",[matchId]);
+      const deal = existingDeal.rowCount ? existingDeal : await pool.query(`INSERT INTO deals (match_id,title,stage,owner_approval_required,approved_at) VALUES ($1,$2,'human_approved',true,NOW()) RETURNING id,stage`,[matchId,`${found.rows[0].title} × ${found.rows[0].legal_name}`]);
       await pool.query("UPDATE matches SET status='human_selected' WHERE id=$1",[matchId]);
       await pool.query("INSERT INTO agent_activity (action,status,summary) VALUES ('match_human_selected','completed',$1)",[`Human selected ${found.rows[0].legal_name} for ${found.rows[0].title}; commercial outreach still requires confirmation.`]);
       return NextResponse.json({ok:true,deal:deal.rows[0]||null,status:"human_selected",note:"Human selection recorded. This does not send outreach or confirm a transaction."});
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
     if (!demandId) return NextResponse.json({ok:false,error:"Choose a buyer requirement first."},{status:400});
     const demandResult = await pool.query("SELECT * FROM demand_signals WHERE id=$1 LIMIT 1",[demandId]);
     if (!demandResult.rowCount) return NextResponse.json({ok:false,error:"Buyer requirement not found."},{status:404});
-    const demand = demandResult.rows[0];
+    const demand = demandResult.rows[0] as DemandRow;
     const supplierResult = await pool.query(`
       SELECT s.id,s.legal_name,s.website,s.country,s.industry,s.identity_status,
              COALESCE(string_agg(e.claim,' '),'') AS evidence_text,
