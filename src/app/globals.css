@@ -111,3 +111,19 @@
 .seller-card .candidate-top{align-items:flex-start}
 .seller-card .candidate-name{overflow-wrap:anywhere}
 @media(max-width:720px){.party-label{order:0}.seller-card{padding:13px}}
+
+
+/* Explicit relationship panels on both sides of every match */
+.linked-suppliers,.linked-leads{display:grid;gap:6px;width:100%;margin-top:9px;padding:9px 10px;border-radius:7px;min-width:0}
+.linked-suppliers{background:#fff7f7;border:1px solid #f1d4d5}
+.linked-suppliers>strong,.linked-leads>strong{font-size:8px;letter-spacing:.65px;font-weight:800}
+.linked-suppliers>strong{color:#b9141a}
+.linked-suppliers>span{font-size:9px;color:#4d3032;overflow-wrap:anywhere}
+.linked-leads{background:#292b2f;border:1px solid #41444a}
+.linked-leads>strong{color:#ff9a9d}
+.linked-lead{display:grid;gap:3px;padding-top:5px;border-top:1px solid #41444a}
+.linked-lead>span{font-size:9px;color:#fff;overflow-wrap:anywhere}
+.linked-lead>small{font-size:8px;color:#c1c3c8;line-height:1.4}
+.empty-link{font-size:9px;color:#8a8d94;line-height:1.45}
+.seller-card .linked-leads{margin-top:12px}
+@media(min-width:721px){.buyer-lead-row .linked-suppliers{margin-left:46px;max-width:calc(100% - 46px)}}
