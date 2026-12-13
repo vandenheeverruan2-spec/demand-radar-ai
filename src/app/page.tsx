@@ -6,7 +6,7 @@ type SupplierCandidate = { name:string; website:string; sourceUrl:string; eviden
 type InvestigationResult = { demandTitle:string; sourceStatus:string; buyerStatus:string; candidates:SupplierCandidate[] };
 type Signal = { id:string; title:string; description?:string|null; buyer_name?:string|null; category?:string|null; country?:string|null; region?:string|null; source_name?:string|null; source_url?:string|null; discovered_at?:string; status?:string; evidence_summary?:string|null; qualification_score?:number; qualification_status?:string; qualification_reasons?:string[]; demand_type?:string|null };
 type Result = {title:string;url:string;content:string;publishedDate?:string|null;score?:number|null;qualification?:{score:number;status:string;demandType:string;reasons:string[];eligible:boolean}};
-type Stats = {total:number;added_today:number;needs_review:number;verified_buyers:number;shortlisted?:number;supplier_matched?:number;deal_ready?:number};
+type Stats = {total:number;added_today:number;needs_review:number;verified_buyers:number;pending_buyer_checks?:number;shortlisted?:number;supplier_matched?:number;deal_ready?:number};
 const nav = [{label:"Overview",icon:LayoutDashboard},{label:"Demand discovery",icon:Compass},{label:"Demand inbox",icon:FileSearch},{label:"Buyer intelligence",icon:Users},{label:"Supplier directory",icon:Building2},{label:"Supplier intelligence",icon:ShieldCheck},{label:"Deal matching",icon:Zap},{label:"Deal desk",icon:Target},{label:"Deal pipeline",icon:Trend},{label:"Automation centre",icon:Sparkles},{label:"Activity history",icon:Activity},{label:"Settings",icon:Settings}];
 
 export default function Home(){
