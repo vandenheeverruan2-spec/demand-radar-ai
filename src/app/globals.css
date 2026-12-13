@@ -127,3 +127,27 @@
 .empty-link{font-size:9px;color:#8a8d94;line-height:1.45}
 .seller-card .linked-leads{margin-top:12px}
 @media(min-width:721px){.buyer-lead-row .linked-suppliers{margin-left:46px;max-width:calc(100% - 46px)}}
+
+
+/* Consistent buyer/seller cues across every workspace category */
+.party-legend{display:flex;align-items:stretch;gap:9px;margin:-7px 0 20px;flex-wrap:wrap}
+.party-legend>span{display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:7px;min-width:0}
+.party-legend b{font-size:8px;letter-spacing:.7px}
+.party-legend small{font-size:9px;line-height:1.35}
+.party-legend-buyer{background:#fff0f0;border:1px solid #f0c9cb;color:#a9181e}
+.party-legend-seller{background:#202124;border:1px solid #35373b;color:#fff}
+.party-legend-seller small{color:#c3c5ca}
+.party-legend-flow{justify-content:center;background:#f0f0f2;color:#555;font-size:8px;font-weight:800;letter-spacing:.6px;flex-direction:row!important;align-items:center}
+.linked-supplier-button{display:grid;gap:3px;text-align:left;background:transparent;border:0;border-top:1px solid #f1d4d5;padding:7px 0 2px;color:#4d3032;cursor:pointer}
+.linked-supplier-button strong{font-size:9px;overflow-wrap:anywhere}
+.linked-supplier-button small{font-size:8px;color:#8d3a3d;display:flex;align-items:center;gap:3px}
+.linked-supplier-button:hover strong,.linked-lead-button:hover>span{text-decoration:underline}
+.linked-lead-button{width:100%;text-align:left;background:transparent;border:0;cursor:pointer}
+.linked-lead-button em{font-style:normal;color:#ff9a9d;font-size:8px;display:flex;align-items:center;gap:3px;margin-top:3px}
+.seller-module{background:#202124!important;border-color:#35373b!important;color:#fff}
+.seller-module>p{color:#c3c5ca!important}
+.seller-module .module-placeholder-icon{background:#393b40;color:#fff}
+.seller-module .seller-card-label{width:max-content}
+.match-module{border-top:3px solid #d71920}
+.match-module-legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:720px){.party-legend{gap:6px}.party-legend>span{flex:1 1 42%;padding:7px 8px}.party-legend-flow{display:none!important}}
