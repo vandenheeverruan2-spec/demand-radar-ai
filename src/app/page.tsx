@@ -1,83 +1,31 @@
 "use client";
+import { FormEvent, useEffect, useState } from "react";
+import { Activity, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronDown, CircleHelp, Compass, FileSearch, Globe2, LayoutDashboard, Menu, Plus, Search, Settings, ShieldCheck, Sparkles, Target, TrendingUp, Users, X, Zap, TrendingUp as Trend } from "lucide-react";
 
-import { useMemo, useState } from "react";
-import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, Building2, CheckCircle2,
-  ChevronDown, CircleHelp, Compass, FileSearch, Filter, Globe2, LayoutDashboard,
-  Menu, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles,
-  Target, TrendingUp, Users, X, Zap
-} from "lucide-react";
+type Signal = { id:string; title:string; description?:string|null; buyer_name?:string|null; category?:string|null; country?:string|null; region?:string|null; source_name?:string|null; source_url?:string|null; discovered_at?:string; status?:string; evidence_summary?:string|null };
+type Result = {title:string;url:string;content:string;publishedDate?:string|null;score?:number|null};
+const nav = [{label:"Overview",icon:LayoutDashboard},{label:"Demand discovery",icon:Compass},{label:"Demand inbox",icon:FileSearch},{label:"Opportunities",icon:Target},{label:"Supplier directory",icon:Building2},{label:"Supplier investigation",icon:ShieldCheck},{label:"Deal matching",icon:Zap},{label:"Deal desk",icon:Users},{label:"Deal pipeline",icon:Trend},{label:"AI agent control",icon:Sparkles},{label:"Activity history",icon:Activity},{label:"Settings",icon:Settings}];
 
-type Signal = {
-  title: string; buyer: string; region: string; category: string;
-  source: string; date: string; status: "Needs review" | "Qualified" | "Researching";
-};
-
-const initialSignals: Signal[] = [
-  { title: "Industrial electrical maintenance services", buyer: "Public procurement notice", region: "Netherlands", category: "Services", source: "Tender notice", date: "Today", status: "Needs review" },
-  { title: "Solar PV equipment supply", buyer: "Commercial buyer — identity unconfirmed", region: "South Africa", category: "Products", source: "Buyer request", date: "Yesterday", status: "Researching" },
-  { title: "Control panel manufacturing partner", buyer: "Engineering project — buyer unconfirmed", region: "Germany", category: "Manufacturing", source: "Project notice", date: "12 Dec", status: "Qualified" },
-];
-
-const nav = [
-  { label: "Overview", icon: LayoutDashboard },
-  { label: "Demand discovery", icon: Compass },
-  { label: "Demand inbox", icon: FileSearch },
-  { label: "Opportunities", icon: Target },
-  { label: "Supplier directory", icon: Building2 },
-  { label: "Supplier investigation", icon: ShieldCheck },
-  { label: "Deal matching", icon: Zap },
-  { label: "Deal desk", icon: Users },
-  { label: "Deal pipeline", icon: TrendingUp },
-  { label: "AI agent control", icon: Sparkles },
-  { label: "Activity history", icon: Activity },
-  { label: "Settings", icon: Settings },
-];
-
-export default function Home() {
-  const [active, setActive] = useState("Overview");
-  const [query, setQuery] = useState("");
-  const [signals] = useState(initialSignals);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [globalMode, setGlobalMode] = useState(true);
-  const filtered = useMemo(() => signals.filter(s => [s.title,s.buyer,s.region,s.category].join(" ").toLowerCase().includes(query.toLowerCase())), [signals, query]);
-
-  const sidebar = (
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark">R</div><div><strong>DEMAND RADAR</strong><span>INTELLIGENCE PLATFORM</span></div><button className="icon-btn mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
-      <div className="workspace"><div className="workspace-dot"/> <span>My workspace</span><ChevronDown size={15}/></div>
-      <div className="nav-label">WORKSPACE</div>
-      <nav>{nav.map(item => { const Icon = item.icon; return <button key={item.label} className={active === item.label ? "nav-item active" : "nav-item"} onClick={() => {setActive(item.label);setMobileOpen(false);}}><Icon size={17}/><span>{item.label}</span>{item.label === "Demand inbox" && <b className="nav-count">3</b>}</button>; })}</nav>
-      <div className="sidebar-bottom"><div className="agent-card"><div className="agent-heading"><span className="pulse"/> AGENT STATUS</div><strong>Ready for instructions</strong><p>Autonomous research is enabled. Deals remain approval-gated.</p><button onClick={() => setActive("AI agent control")}>Manage agent <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">RV</div><div><strong>Workspace owner</strong><span>Administrator</span></div><MoreIcon/></div></div>
-    </aside>
-  );
-
-  return (
-    <main className="app-shell">
-      {sidebar}
-      {mobileOpen && <div className="mobile-backdrop" onClick={() => setMobileOpen(false)}>{sidebar}</div>}
-      <section className="main-area">
-        <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumbs">Workspace <span>/</span> <strong>{active}</strong></div><div className="top-actions"><div className="system-status"><span className="pulse"/> Systems operational</div><button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button><button className="icon-btn notification" aria-label="Notifications"><Bell size={18}/><i/></button><div className="avatar small">RV</div></div></header>
-        <div className="page-content">
-          <div className="welcome-row"><div><div className="eyebrow">GLOBAL INTELLIGENCE WORKSPACE</div><h1>{active === "Overview" ? "Good afternoon. Here's your radar." : active}</h1><p className="subheading">Discover real demand. Investigate supply. Move opportunities forward.</p></div><button className="primary-btn" onClick={() => setActive("Demand discovery")}><Plus size={17}/> Start a discovery scan</button></div>
-          <div className="notice"><div className="notice-icon"><ShieldCheck size={18}/></div><div><strong>Evidence-first intelligence</strong><span>Only source-backed information is treated as evidence. Unknown details stay clearly marked as unconfirmed.</span></div><button onClick={() => setActive("AI agent control")}>Agent rules <ArrowUpRight size={14}/></button></div>
-          <div className="metric-grid">
-            <Metric label="Demand signals" value="—" change="Awaiting live data connection" icon={<Globe2 size={18}/>} />
-            <Metric label="Qualified opportunities" value="—" change="No verified records yet" icon={<Target size={18}/>} />
-            <Metric label="Potential suppliers" value="—" change="Research not yet run" icon={<Building2 size={18}/>} />
-            <Metric label="Deals in progress" value="0" change="No deals recorded" icon={<TrendingUp size={18}/>} />
-          </div>
-          <div className="section-heading"><div><h2>Demand discovery</h2><p>Search across industries, products, services and procurement markets.</p></div><button className="text-btn" onClick={() => setActive("Demand inbox")}>View demand inbox <ArrowUpRight size={15}/></button></div>
-          <div className="search-panel"><div className="search-title"><div className="search-icon"><Search size={19}/></div><div><strong>What demand should we find?</strong><span>Search a market, product, service, buyer need or leave blank for a broad scan.</span></div><span className="global-pill"><Globe2 size={13}/> GLOBAL</span></div><div className="search-row"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. industrial electrical services, solar panels, logistics..." /><button className="primary-btn" onClick={() => setActive("Demand discovery")}>Explore demand <ArrowUpRight size={15}/></button></div><div className="search-footer"><label className="toggle-label"><button className={globalMode ? "toggle on" : "toggle"} onClick={() => setGlobalMode(!globalMode)}><i/></button> Global-priority coverage</label><span><SlidersHorizontal size={14}/> Advanced filters coming next</span></div></div>
-          <div className="section-heading signals-heading"><div><h2>Recent demand signals</h2><p>Illustrative interface records only — not live verified opportunities.</p></div><button className="filter-btn" onClick={() => setQuery("")}><Filter size={15}/> Clear filter</button></div>
-          <div className="signal-list">{filtered.map((s,i) => <div className="signal-row" key={s.title}><div className="signal-symbol"><FileSearch size={18}/></div><div className="signal-main"><strong>{s.title}</strong><span>{s.buyer}</span></div><div className="signal-meta"><span>{s.region}</span><small>{s.category}</small></div><div className="signal-source"><span>{s.source}</span><small>{s.date}</small></div><span className={"status status-"+s.status.toLowerCase().replace(" ","-")}>{s.status}</span><button className="icon-btn row-more" aria-label="Open signal" onClick={() => setActive("Demand inbox")}><ArrowUpRight size={17}/></button></div>)}{filtered.length === 0 && <div className="empty-state">No sample records match that search. Live discovery will be connected in the next build stage.</div>}</div>
-          <div className="bottom-grid"><div className="info-card"><div className="card-icon purple"><Sparkles size={18}/></div><div><strong>Autonomous research, controlled execution</strong><p>The agent can discover, investigate, qualify and prepare deal packs. External commitments and outreach require your approval.</p><button onClick={() => setActive("AI agent control")}>Configure agent <ArrowUpRight size={14}/></button></div></div><div className="info-card"><div className="card-icon green"><CheckCircle2 size={18}/></div><div><strong>Trust before transaction</strong><p>Supplier identity, capability, stock, price and availability must be evidenced independently before being treated as verified.</p><button onClick={() => setActive("Supplier investigation")}>Supplier standards <ArrowUpRight size={14}/></button></div></div></div>
-          <footer>DEMAND RADAR AI <span>•</span> GLOBAL DEMAND INTELLIGENCE <span>•</span> BUILD 0.1.0</footer>
-        </div>
-      </section>
-    </main>
-  );
+export default function Home(){
+ const [active,setActive]=useState("Overview"),[query,setQuery]=useState(""),[signals,setSignals]=useState<Signal[]>([]),[results,setResults]=useState<Result[]>([]);
+ const [loading,setLoading]=useState(true),[searching,setSearching]=useState(false),[saving,setSaving]=useState(false),[showForm,setShowForm]=useState(false),[mobileOpen,setMobileOpen]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [form,setForm]=useState({title:"",description:"",buyerName:"",category:"",country:"",sourceUrl:""});
+ async function load(){setLoading(true);try{const r=await fetch("/api/demand",{cache:"no-store"});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Could not load saved signals");setSignals(d.signals||[])}catch(e){setError(e instanceof Error?e.message:"Database request failed")}finally{setLoading(false)}}
+ useEffect(()=>{void load()},[]);
+ async function search(e:FormEvent){e.preventDefault();setSearching(true);setError("");setNotice("");setResults([]);try{const r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Search failed");setResults(d.results||[]);setNotice(`Search complete: ${d.results?.length||0} source results; ${d.savedCount||0} new records saved. Review before treating as genuine demand.`);await load()}catch(e){setError(e instanceof Error?e.message:"Search failed")}finally{setSearching(false)}}
+ async function save(e:FormEvent){e.preventDefault();setSaving(true);setError("");setNotice("");try{const r=await fetch("/api/demand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Could not save");setForm({title:"",description:"",buyerName:"",category:"",country:"",sourceUrl:""});setShowForm(false);setNotice("Demand signal saved as Needs review.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not save signal")}finally{setSaving(false)}}
+ const sidebar=<aside className="sidebar"><div className="brand"><div className="brand-mark">R</div><div><strong>DEMAND RADAR</strong><span>INTELLIGENCE PLATFORM</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div><div className="workspace"><div className="workspace-dot"/><span>My workspace</span><ChevronDown size={15}/></div><div className="nav-label">WORKSPACE</div><nav>{nav.map(n=>{const I=n.icon;return <button key={n.label} className={active===n.label?"nav-item active":"nav-item"} onClick={()=>{setActive(n.label);setMobileOpen(false)}}><I size={17}/><span>{n.label}</span>{n.label==="Demand inbox"&&<b className="nav-count">{signals.length}</b>}</button>})}</nav><div className="sidebar-bottom"><div className="agent-card"><div className="agent-heading"><span className="pulse"/> AGENT STATUS</div><strong>Research on demand</strong><p>Search runs when you ask. Deals and external outreach remain approval-gated.</p><button onClick={()=>setActive("AI agent control")}>Manage agent <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">RV</div><div><strong>Workspace owner</strong><span>Administrator</span></div></div></div></aside>;
+ return <main className="app-shell">{sidebar}{mobileOpen&&<div className="mobile-backdrop" onClick={()=>setMobileOpen(false)}>{sidebar}</div>}<section className="main-area"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumbs">Workspace <span>/</span> <strong>{active}</strong></div><div className="top-actions"><div className="system-status"><span className="pulse"/> App connected</div><button className="icon-btn"><CircleHelp size={18}/></button><button className="icon-btn"><Bell size={18}/></button><div className="avatar small">RV</div></div></header>
+ <div className="page-content"><div className="welcome-row"><div><div className="eyebrow">GLOBAL INTELLIGENCE WORKSPACE</div><h1>{active==="Overview"?"Your demand radar":active}</h1><p className="subheading">Discover public demand. Capture leads. Review evidence before acting.</p></div><button className="primary-btn" onClick={()=>{setShowForm(true);setActive("Demand inbox")}}><Plus size={17}/> Add demand signal</button></div>
+ {error&&<div className="app-alert error"><strong>Action needs attention</strong><span>{error}</span><button onClick={()=>setError("")}>Dismiss</button></div>}{notice&&<div className="app-alert success"><CheckCircle2 size={18}/><span>{notice}</span><button onClick={()=>setNotice("")}>Dismiss</button></div>}
+ <div className="notice"><div className="notice-icon"><ShieldCheck size={18}/></div><div><strong>Evidence-first intelligence</strong><span>Search results are candidate sources, not proof of an active buyer, budget, quantity or contract.</span></div></div>
+ <div className="metric-grid"><Metric label="Saved demand signals" value={loading?"…":String(signals.length)} icon={<Globe2 size={18}/>}/><Metric label="Results this search" value={String(results.length)} icon={<Target size={18}/>}/><Metric label="Needs review" value={String(signals.filter(s=>["needs_review","new"].includes(s.status||"")).length)} icon={<FileSearch size={18}/>}/><Metric label="Approved deals" value="0" icon={<Trend size={18}/>}/></div>
+ <div className="section-heading"><div><h2>Find global demand</h2><p>Search products, services, tenders, RFQs and procurement requirements.</p></div></div>
+ <form className="search-panel" onSubmit={search}><div className="search-title"><div className="search-icon"><Search size={19}/></div><div><strong>What demand should we find?</strong><span>Enter a market or requirement. Leave blank for a broad global scan.</span></div><span className="global-pill"><Globe2 size={13}/> GLOBAL</span></div><div className="search-row"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} maxLength={180} placeholder="e.g. industrial electrical services, solar panels, logistics…"/><button className="primary-btn" type="submit" disabled={searching}>{searching?"Searching…":"Search demand"} <ArrowUpRight size={15}/></button></div><div className="search-footer"><span>Public web search · results saved for review</span><span>Up to 12 sources per search</span></div></form>
+ {results.length>0&&<><div className="section-heading"><div><h2>Latest search results</h2><p>Open the original source and confirm whether it represents real demand.</p></div></div><div className="signal-list">{results.map((r,i)=><div className="signal-row" key={r.url||i}><div className="signal-symbol"><FileSearch size={18}/></div><div className="signal-main"><strong>{r.title}</strong><span>{r.content}</span></div><div className="signal-source"><a href={r.url} target="_blank" rel="noreferrer">Open source <ArrowUpRight size={13}/></a><small>{r.publishedDate||"Date not supplied"}</small></div><span className="status status-needs-review">Candidate</span></div>)}</div></>}
+ <div className="section-heading signals-heading"><div><h2>Demand inbox</h2><p>Records saved from searches and manual entries.</p></div><button className="filter-btn" onClick={()=>void load()}>Refresh</button></div>
+ {showForm&&<form className="manual-form" onSubmit={save}><div className="form-heading"><div><strong>Add a demand signal</strong><p>Unknown buyer details can be left blank.</p></div><button type="button" className="icon-btn" onClick={()=>setShowForm(false)}><X size={18}/></button></div><label>Demand title *<input required maxLength={240} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="What product or service is needed?"/></label><label>Description / evidence<textarea rows={3} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe the requirement and any evidence."/></label><div className="form-grid"><label>Buyer name<input value={form.buyerName} onChange={e=>setForm({...form,buyerName:e.target.value})} placeholder="Optional"/></label><label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})} placeholder="Products, services…"/></label><label>Country<input value={form.country} onChange={e=>setForm({...form,country:e.target.value})} placeholder="Country"/></label><label>Source URL<input type="url" value={form.sourceUrl} onChange={e=>setForm({...form,sourceUrl:e.target.value})} placeholder="https://…"/></label></div><div className="form-actions"><span>Saved as Needs review — not independently verified.</span><button className="primary-btn" disabled={saving}>{saving?"Saving…":"Save demand signal"}</button></div></form>}
+ <div className="signal-list">{loading&&<div className="empty-state">Loading saved signals…</div>}{!loading&&signals.length===0&&<div className="empty-state">No saved signals yet. Run a search or add one manually.</div>}{signals.map(s=><div className="signal-row" key={s.id}><div className="signal-symbol"><FileSearch size={18}/></div><div className="signal-main"><strong>{s.title}</strong><span>{s.buyer_name||"Buyer not stated"}{s.evidence_summary?" · "+s.evidence_summary:""}</span></div><div className="signal-meta"><span>{s.country||s.region||"Location unknown"}</span><small>{s.category||"Unclassified"}</small></div><div className="signal-source">{s.source_url&&s.source_url!=="https://manual-entry.invalid"?<a href={s.source_url} target="_blank" rel="noreferrer">{s.source_name||"Source"} <ArrowUpRight size={13}/></a>:<span>Manual entry</span>}<small>{s.discovered_at?new Date(s.discovered_at).toLocaleDateString():"Recently added"}</small></div><span className="status status-needs-review">Needs review</span></div>)}</div>
+ <footer>DEMAND RADAR AI <span>•</span> GLOBAL DEMAND INTELLIGENCE <span>•</span> BUILD 0.2.0</footer></div></section></main>
 }
-
-function Metric({label,value,change,icon}:{label:string;value:string;change:string;icon:React.ReactNode}) { return <div className="metric-card"><div className="metric-top"><span>{label}</span><div>{icon}</div></div><strong>{value}</strong><small>{change}</small></div>; }
-function MoreIcon(){return <button className="icon-btn" aria-label="Profile options"><ChevronDown size={16}/></button>}
+function Metric({label,value,icon}:{label:string;value:string;icon:React.ReactNode}){return <div className="metric-card"><div className="metric-top"><span>{label}</span><div>{icon}</div></div><strong>{value}</strong><small>Live application data</small></div>}
