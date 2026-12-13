@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronDown, CircleHelp, Compass, FileSearch, Globe2, LayoutDashboard, Menu, Plus, Search, Settings, ShieldCheck, Sparkles, Target, TrendingUp, Users, X, Zap, TrendingUp as Trend } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronDown, CircleHelp, Compass, FileSearch, Globe2, LayoutDashboard, Menu, Plus, Search, Settings, ShieldCheck, Sparkles, Target, Users, X, Zap, TrendingUp as Trend } from "lucide-react";
 
 type SupplierCandidate = { name:string; website:string; sourceUrl:string; evidence:string; location:string; status:string; capabilityStatus?:string; identityStatus?:string; contactStatus?:string; matchScore?:number; sharedEvidence?:string[]; gaps?:string[] };
 type InvestigationResult = { demandTitle:string; sourceStatus:string; buyerStatus:string; demandStatus?:string; demandEvidenceUrl?:string; buyerEvidenceUrl?:string; candidates:SupplierCandidate[] };
@@ -14,7 +14,7 @@ const nav = [{label:"Overview",icon:LayoutDashboard},{label:"Demand discovery",i
 
 export default function Home(){
  const [active,setActive]=useState("Overview"),[query,setQuery]=useState(""),[signals,setSignals]=useState<Signal[]>([]),[results,setResults]=useState<Result[]>([]),[categoryFilter,setCategoryFilter]=useState("All categories");
- const [stats,setStats]=useState<Stats>({total:0,added_today:0,needs_review:0,verified_buyers:0}),[offset,setOffset]=useState(0),[hasMore,setHasMore]=useState(false),[newSaved,setNewSaved]=useState(0);
+ const [stats,setStats]=useState<Stats>({total:0,added_today:0,needs_review:0,verified_buyers:0}),[offset,setOffset]=useState(0),[hasMore,setHasMore]=useState(false),[,setNewSaved]=useState(0);
  const [investigationResult,setInvestigationResult]=useState<InvestigationResult|null>(null);
  const [suppliers,setSuppliers]=useState<SupplierRecord[]>([]),[supplierSearch,setSupplierSearch]=useState(""),[supplierCategory,setSupplierCategory]=useState(""),[supplierCountry,setSupplierCountry]=useState(""),[supplierBusy,setSupplierBusy]=useState<string|null>(null),[supplierReport,setSupplierReport]=useState<SupplierReport|null>(null);
  const [dealMatches,setDealMatches]=useState<DealMatch[]>([]),[matchingDemand,setMatchingDemand]=useState<string|null>(null),[matchAction,setMatchAction]=useState<string|null>(null);
