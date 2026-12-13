@@ -74,7 +74,8 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ api_key: apiKey, query: supplierQuery, search_depth: "advanced", max_results: 8, include_raw_content: true, include_answer: false }),
       signal: AbortSignal.timeout(25000)
     });
-    let supplierCandidates = 0;\n    const candidateCards: { name:string; website:string; sourceUrl:string; evidence:string; location:string; status:string }[] = [];
+    let supplierCandidates = 0;
+    const candidateCards: { name:string; website:string; sourceUrl:string; evidence:string; location:string; status:string }[] = [];
     if (supplierResponse.ok) {
       const payload = await supplierResponse.json();
       const candidates: SearchResult[] = Array.isArray(payload.results) ? payload.results : [];
