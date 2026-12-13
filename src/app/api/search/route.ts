@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
            (title, description, category, source_name, source_url, source_published_at,
             evidence_summary, confidence, status, content_hash, qualification_score,
             qualification_status, qualification_reasons, demand_type, qualified_at)
-           VALUES ($1,$2,'Unclassified',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           VALUES ($1,$2,'Unclassified',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
            ON CONFLICT (content_hash) DO NOTHING
            RETURNING id`,
           [item.title.slice(0,240), content || null, validUrl.hostname, validUrl.toString(),
