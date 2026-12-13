@@ -3,17 +3,37 @@ import { pool } from "@/lib/db";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const result = await pool.query(
-      `SELECT id, title, description, buyer_name, category, industry, region, country,
-              source_name, source_url, source_published_at, discovered_at, status,
-              evidence_summary, confidence
-       FROM demand_signals
-       ORDER BY discovered_at DESC
-       LIMIT 100`
-    );
-    return NextResponse.json({ ok: true, signals: result.rows });
+    const params = request.nextUrl.searchParams;
+    const limit = Math.min(50, Math.max(1, Number(params.get("limit")) || 20));
+    const offset = Math.max(0, Number(params.get("offset")) || 0);
+    const [result, totals] = await Promise.all([
+      pool.query(
+        `SELECT id, title, description, buyer_name, category, industry, region, country,
+                source_name, source_url, source_published_at, discovered_at, status,
+                evidence_summary, confidence
+         FROM demand_signals
+         ORDER BY discovered_at DESC
+         LIMIT $1 OFFSET $2`,
+        [limit, offset]
+      ),
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE discovered_at >= date_trunc('day', NOW()))::int AS added_today,
+           COUNT(*) FILTER (WHERE status IN ('needs_review','new'))::int AS needs_review,
+           COUNT(*) FILTER (WHERE buyer_identity_status = 'verified')::int AS verified_buyers
+         FROM demand_signals`
+      )
+    ]);
+    const stats = totals.rows[0];
+    return NextResponse.json({
+      ok: true,
+      signals: result.rows,
+      stats,
+      pagination: { limit, offset, returned: result.rows.length, hasMore: offset + result.rows.length < stats.total }
+    });
   } catch (error) {
     console.error("demand_list_failed", error);
     return NextResponse.json({ ok: false, error: "Could not load demand signals. Check the database connection." }, { status: 503 });
