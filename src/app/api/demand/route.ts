@@ -14,7 +14,9 @@ export async function GET(request: NextRequest) {
                 source_name, source_url, source_published_at, discovered_at, status,
                 evidence_summary, confidence, qualification_score, qualification_status,
                 qualification_reasons, demand_type, source_verification_status,
-                buyer_verification_status, supplier_match_status, commercial_status, deal_readiness_score
+                buyer_verification_status, supplier_match_status, commercial_status, deal_readiness_score,
+                COALESCE((SELECT json_agg(json_build_object('supplier_id', s.id, 'supplier_name', s.legal_name, 'website', s.website, 'fit_score', m.fit_score, 'status', m.status) ORDER BY m.fit_score DESC)
+                          FROM matches m JOIN suppliers s ON s.id = m.supplier_id WHERE m.demand_signal_id = demand_signals.id), '[]'::json) AS supplier_candidates
          FROM demand_signals
          WHERE qualification_score >= 20 OR qualification_status IS NULL
          ORDER BY COALESCE(qualification_score, 0) DESC, discovered_at DESC
