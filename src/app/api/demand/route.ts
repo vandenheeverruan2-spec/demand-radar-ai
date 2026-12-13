@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
            COUNT(*) FILTER (WHERE status IN ('needs_review','new'))::int AS needs_review,
            COUNT(*) FILTER (WHERE qualification_status = 'shortlisted')::int AS shortlisted,
            COUNT(*) FILTER (WHERE buyer_verification_status = 'verified')::int AS verified_buyers,
-           COUNT(*) FILTER (WHERE supplier_match_status = 'matched')::int AS supplier_matched,
+           COUNT(*) FILTER (WHERE supplier_match_status IN ('matched','candidates_found_unverified'))::int AS supplier_matched,
            COUNT(*) FILTER (WHERE commercial_status = 'feasible' AND buyer_verification_status = 'verified' AND supplier_match_status = 'matched')::int AS deal_ready
          FROM demand_signals`
       )
