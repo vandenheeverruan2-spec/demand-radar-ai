@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ api_key: apiKey, query: supplierQuery, search_depth: "advanced", max_results: 8, include_raw_content: true, include_answer: false }),
       signal: AbortSignal.timeout(25000)
     });
-    let supplierCandidates = 0;
+    let supplierCandidates = 0;\n    const candidateCards: { name:string; website:string; sourceUrl:string; evidence:string; location:string; status:string }[] = [];
     if (supplierResponse.ok) {
       const payload = await supplierResponse.json();
       const candidates: SearchResult[] = Array.isArray(payload.results) ? payload.results : [];
@@ -89,11 +89,11 @@ export async function POST(request: NextRequest) {
         } else {
           const inserted = await pool.query(
             "INSERT INTO suppliers (legal_name,website,country,industry,identity_status,verification_notes) VALUES ($1,$2,$3,$4,'unverified',$5) RETURNING id",
-            [title.slice(0,240), url.origin, demand.country || null, "Unclassified", "Discovered from public search; legal identity and capability not yet verified."]
+            [title.slice(0,240), url.origin, null, "Unclassified", "Discovered from public search; location, legal identity and capability not yet verified."]
           );
           supplierId = inserted.rows[0].id;
         }
-        const evidence = String(candidate.raw_content || candidate.content || "").slice(0,5000);
+        const evidence = String(candidate.raw_content || candidate.content || "").slice(0,5000);\n        candidateCards.push({ name:title.slice(0,240), website:url.origin, sourceUrl:url.toString(), evidence:evidence.slice(0,700), location:"", status:"Location not independently confirmed" });
         const matchScore = overlapScore(need, title + " " + evidence);
         const already = await pool.query("SELECT id FROM matches WHERE demand_signal_id=$1 AND supplier_id=$2 LIMIT 1", [id, supplierId]);
         if (!already.rowCount) {
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json({
       ok: true,
-      investigation: { demandId: id, sourceStatus, buyerStatus, sourceExtracted, explicitDemandLanguage: explicitDemand, closedOrExpiredLanguage: closed, supplierCandidates, buyerVerified: false, dealReady: false },
+      demandTitle: demand.title,\n      candidates: candidateCards,\n      investigation: { demandId: id, sourceStatus, buyerStatus, sourceExtracted, explicitDemandLanguage: explicitDemand, closedOrExpiredLanguage: closed, supplierCandidates, buyerVerified: false, dealReady: false },
       note: "Supplier candidates are discovery suggestions, not verified suppliers or confirmed matches. A human must verify buyer identity, live demand, supplier capability, pricing, stock, delivery and commercial terms."
     });
   } catch (error) {
