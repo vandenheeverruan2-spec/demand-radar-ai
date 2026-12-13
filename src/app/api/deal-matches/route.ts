@@ -67,6 +67,8 @@ export async function POST(request: NextRequest) {
       if (!matchId) return NextResponse.json({ok:false,error:"Choose a match first."},{status:400});
       const found = await pool.query("SELECT m.id,m.demand_signal_id,m.supplier_id,d.title,s.legal_name FROM matches m JOIN demand_signals d ON d.id=m.demand_signal_id JOIN suppliers s ON s.id=m.supplier_id WHERE m.id=$1 LIMIT 1",[matchId]);
       if (!found.rowCount) return NextResponse.json({ok:false,error:"Match not found."},{status:404});
+      const selectedDemand = await pool.query("SELECT status FROM demand_signals WHERE id=$1",[found.rows[0].demand_signal_id]);
+      if (selectedDemand.rows[0]?.status !== "human_accepted") return NextResponse.json({ok:false,error:"This buyer lead is no longer manually accepted. Re-accept it before managing this match."},{status:409});
       if (body.action === "reject") {
         await pool.query("UPDATE matches SET status='rejected_by_human' WHERE id=$1",[matchId]);
         await pool.query("INSERT INTO agent_activity (action,status,summary) VALUES ('match_rejected','completed',$1)",[`Human rejected ${found.rows[0].legal_name} for ${found.rows[0].title}.`]);
@@ -82,7 +84,10 @@ export async function POST(request: NextRequest) {
     if (!demandId) return NextResponse.json({ok:false,error:"Choose a buyer requirement first."},{status:400});
     const demandResult = await pool.query("SELECT * FROM demand_signals WHERE id=$1 LIMIT 1",[demandId]);
     if (!demandResult.rowCount) return NextResponse.json({ok:false,error:"Buyer requirement not found."},{status:404});
-    const demand = demandResult.rows[0] as DemandRow;
+    const demand = demandResult.rows[0] as DemandRow & {status?:string};
+    if (demand.status !== "human_accepted") {
+      return NextResponse.json({ok:false,error:"You must manually accept this buyer lead in the Demand Inbox before generating supplier matches."},{status:409});
+    }
     const supplierResult = await pool.query(`
       SELECT s.id,s.legal_name,s.website,s.country,s.industry,s.identity_status,
              COALESCE(string_agg(e.claim,' '),'') AS evidence_text,
