@@ -59,6 +59,21 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    if (body.action === "approve" || body.action === "reject") {
+      const matchId = typeof body.matchId === "string" ? body.matchId : "";
+      if (!matchId) return NextResponse.json({ok:false,error:"Choose a match first."},{status:400});
+      const found = await pool.query("SELECT m.id,m.demand_signal_id,m.supplier_id,d.title,s.legal_name FROM matches m JOIN demand_signals d ON d.id=m.demand_signal_id JOIN suppliers s ON s.id=m.supplier_id WHERE m.id=$1 LIMIT 1",[matchId]);
+      if (!found.rowCount) return NextResponse.json({ok:false,error:"Match not found."},{status:404});
+      if (body.action === "reject") {
+        await pool.query("UPDATE matches SET status='rejected_by_human' WHERE id=$1",[matchId]);
+        await pool.query("INSERT INTO agent_activity (action,status,summary) VALUES ('match_rejected','completed',$1)",[`Human rejected ${found.rows[0].legal_name} for ${found.rows[0].title}.`]);
+        return NextResponse.json({ok:true,status:"rejected_by_human"});
+      }
+      const deal = await pool.query(`INSERT INTO deals (match_id,title,stage,owner_approval_required,approved_at) VALUES ($1,$2,'human_approved',true,NOW()) ON CONFLICT DO NOTHING RETURNING id,stage`,[matchId,`${found.rows[0].title} × ${found.rows[0].legal_name}`]);
+      await pool.query("UPDATE matches SET status='human_selected' WHERE id=$1",[matchId]);
+      await pool.query("INSERT INTO agent_activity (action,status,summary) VALUES ('match_human_selected','completed',$1)",[`Human selected ${found.rows[0].legal_name} for ${found.rows[0].title}; commercial outreach still requires confirmation.`]);
+      return NextResponse.json({ok:true,deal:deal.rows[0]||null,status:"human_selected",note:"Human selection recorded. This does not send outreach or confirm a transaction."});
+    }
     const demandId = typeof body.demandId === "string" ? body.demandId : "";
     if (!demandId) return NextResponse.json({ok:false,error:"Choose a buyer requirement first."},{status:400});
     const demandResult = await pool.query("SELECT * FROM demand_signals WHERE id=$1 LIMIT 1",[demandId]);
