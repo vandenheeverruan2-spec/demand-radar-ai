@@ -49,6 +49,7 @@ export async function GET() {
       JOIN demand_signals d ON d.id=m.demand_signal_id
       JOIN suppliers s ON s.id=m.supplier_id
       LEFT JOIN deals de ON de.match_id=m.id
+      WHERE d.status='human_accepted' OR m.status='human_selected'
       ORDER BY m.fit_score DESC NULLS LAST, m.created_at DESC
       LIMIT 150
     `);
