@@ -71,13 +71,19 @@ function qualifyDemand(item: TavilyResult, url: URL) {
 
   const hasBuyerIntent = formalNotice || directBuyerAsk;
   const credibleSource = procurementDomain || buyerOwnedDomain;
-  const eligible = score >= 90 && hasBuyerIntent && credibleSource && !guide && !closed;
+  const eligible = score >= 45 && !guide && !closed;
+  const strengths = reasons.filter((reason) => !/needs verification|not supplied|not detected|rejected|more than one year/i.test(reason));
+  const weaknesses = reasons.filter((reason) => /needs verification|not supplied|not detected|rejected|more than one year/i.test(reason));
+  if (!hasBuyerIntent) weaknesses.push("No explicit tender, RFQ, RFP or direct buyer request detected");
+  if (!credibleSource) weaknesses.push("Source is not a recognised procurement or buyer-owned domain");
+  if (!deadline) weaknesses.push("No submission deadline identified");
+  if (!quantity) weaknesses.push("No quantity or order scale identified");
+  if (!specifications) weaknesses.push("Detailed scope or technical specifications not identified");
   return {
     score,
-    status: eligible ? "shortlisted" : score >= 70 ? "investigate" : score >= 45 ? "needs_review" : "rejected",
+    status: score >= 75 && hasBuyerIntent && credibleSource ? "strong_candidate" : score >= 45 ? "needs_review" : "weak_signal",
     demandType: guide ? "informational" : closed ? "closed_opportunity" : hasBuyerIntent ? "buyer_request_candidate" : "unclear",
-    reasons,
-    eligible
+    reasons, strengths, weaknesses, eligible
   };
 }
 export async function POST(request: NextRequest) {
@@ -113,6 +119,7 @@ export async function POST(request: NextRequest) {
     const payload = await response.json();
     const results: TavilyResult[] = Array.isArray(payload.results) ? payload.results : [];
     const saved = [];
+    const savedIds = new Map<string, string>();
     for (const item of results) {
       if (!item.url || !item.title) continue;
       let validUrl: URL;
@@ -140,7 +147,13 @@ export async function POST(request: NextRequest) {
            "qualified", hash, qualification.score, qualification.status, JSON.stringify(qualification.reasons),
            qualification.demandType, new Date()]
         );
-        if (inserted.rowCount) saved.push(validUrl.toString());
+        let recordId = inserted.rows[0]?.id;
+        if (recordId) saved.push(validUrl.toString());
+        else {
+          const existing = await pool.query("SELECT id FROM demand_signals WHERE content_hash=$1 LIMIT 1", [hash]);
+          recordId = existing.rows[0]?.id;
+        }
+        if (recordId) savedIds.set(validUrl.toString(), String(recordId));
       } catch (dbError) {
         console.error("search_result_save_failed", dbError);
       }
@@ -150,6 +163,7 @@ export async function POST(request: NextRequest) {
       query: query || "Global demand scan",
       searchedAt: new Date().toISOString(),
       results: results.map((item) => ({
+        id: savedIds.get(item.url || "") || null,
         category: classifyCategory(item),
         title: item.title || "Untitled source",
         url: item.url || "",
@@ -160,7 +174,7 @@ export async function POST(request: NextRequest) {
       })),
       savedCount: saved.length,
       shortlistedCount: results.filter((item) => item.url && qualifyDemand(item, new URL(item.url)).eligible).length,
-      note: "Only high-confidence shortlisted records are saved. Scores measure evidence strength only. A source is not a verified buyer lead or deal-ready opportunity until buyer identity, live demand, supplier fit and commercial feasibility are separately verified. No profit or win rate is guaranteed."
+      note: "Signals scoring 45+ are saved for review; lower scores remain visible in search results. Scores measure public evidence strength, not buyer verification or win probability. Human checks are required before any commercial action."
     });
   } catch (error) {
     console.error("demand_search_failed", error);
