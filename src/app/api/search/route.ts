@@ -12,37 +12,57 @@ function qualifyDemand(item: TavilyResult, url: URL) {
   const text = `${title} ${content}`.toLowerCase();
   const reasons: string[] = [];
   let score = 0;
-  const intent = /request for (proposal|quotation|quote)|rfp|rfq|invitation to tender|open tender|procurement notice|seeking (a |an |)supplier|looking for (a |an |)supplier|supplier wanted|purchase requirement|buyers? (seeking|looking)|contract opportunity/.test(text);
-  const buyer = /\b(ltd|limited|inc\.?|corp\.?|corporation|llc|plc|municipality|department|ministry|authority|university|hospital|airport|utility)\b/.test(text);
-  const actionable = /\b(supply|deliver|install|provide|purchase|procure|contract|bid|quotation|proposal)\b/.test(text);
-  const deadline = /\b(deadline|closing date|submission date|due date|tender closes|bids? close)\b/.test(text);
-  const quantity = /\b\d[\d,]*(?:\.\d+)?\s*(units?|pieces?|tonnes?|tons?|kg|mw|kw|metres?|meters?|litres?|liters?|vehicles?|systems?|sites?)\b/.test(text);
-  const guide = /\b(how to|what is|guide to|template|sample rfp|rfp template|explained|definition of|top \d+|tips for|course|webinar|blog)\b/.test(text);
-  const closed = /\b(closed|awarded|cancelled|canceled|withdrawn|expired|results announced|contract awarded)\b/.test(text);
-  if (intent) { score += 35; reasons.push("Explicit buyer/procurement intent language"); }
-  if (buyer) { score += 15; reasons.push("Organisation-type evidence appears in the source"); }
-  if (actionable) { score += 10; reasons.push("Actionable purchase or supply requirement"); }
-  if (deadline) { score += 10; reasons.push("Submission or closing-date language"); }
-  if (quantity) { score += 10; reasons.push("Specific quantity or scale mentioned"); }
+
+  // Prioritise actual opportunities, not pages explaining procurement.
+  const formalNotice = /invitation to tender|invitation to bid|invitation for bids|request for proposal|request for quotation|request for information|request for tender|\brfp\b|\brfq\b|\brft\b|open tender|procurement notice|call for tenders|expression of interest|eoi/.test(text);
+  const directBuyerAsk = /seeking (a |an |)supplier|looking for (a |an |)supplier|supplier wanted|buyers? (seeking|looking)|we invite bids|invites tenders|invitation to submit|submit (your )?(bid|quotation|proposal)|bids are invited|offers are invited/.test(text);
+  const buyer = /\b(ltd|limited|inc\.?|corp\.?|corporation|llc|plc|municipality|department|ministry|authority|university|hospital|airport|utility|government|council|agency|company)\b/.test(text);
+  const actionable = /\b(supply|deliver|install|provide|purchase|procure|contract|bid|quotation|proposal|services required|goods required)\b/.test(text);
+  const deadline = /\b(deadline|closing date|submission date|due date|tender closes|bids? close|closing time|submit by)\b/.test(text);
+  const quantity = /\b\d[\d,]*(?:\.\d+)?\s*(units?|pieces?|tonnes?|tons?|kg|mw|kw|metres?|meters?|litres?|liters?|vehicles?|systems?|sites?|months?|years?)\b/.test(text);
+  const specifications = /\b(scope of work|technical specifications|specifications|statement of work|delivery schedule|service requirements|bill of quantities|terms of reference)\b/.test(text);
+  const guide = /\b(how to|what is|guide to|template|sample rfp|rfp template|explained|definition of|top \d+|tips for|course|webinar|blog|training|checklist)\b/.test(text);
+  const closed = /\b(closed|awarded|cancelled|canceled|withdrawn|expired|results announced|contract awarded|unsuccessful bidders)\b/.test(text);
   const domain = url.hostname.toLowerCase();
-  if (/\.gov\.|\.gov$|\.edu\.|\.ac\.|\.int$/.test(domain) || /procurement|tenders?|sourcing|supplychain/.test(domain)) {
-    score += 10; reasons.push("Procurement or institutional source-domain signal");
-  }
+  const procurementDomain = /(^|\.)((sam\.gov)|(find-tender\.service\.gov\.uk)|(ted\.europa\.eu)|(ungm\.org)|(canadabuys\.canada\.ca)|(tenders\.gov\.au)|( AusTender)|(dgmarket\.com)|(bidsandtenders\.ca))$/.test(domain)
+    || /procurement|tenders?|sourcing|bids|eprocurement/.test(domain);
+  const buyerOwnedDomain = /\.gov\.|\.gov$|\.gc\.ca$|\.gov\.au$|\.europa\.eu$|\.int$/.test(domain);
+
+  if (formalNotice) { score += 30; reasons.push("Formal tender, RFQ or RFP notice language"); }
+  if (directBuyerAsk) { score += 25; reasons.push("Direct invitation or buyer request to submit"); }
+  if (buyer) { score += 10; reasons.push("Buyer organisation evidence appears in source"); }
+  if (actionable) { score += 5; reasons.push("Specific purchasing or delivery action"); }
+  if (procurementDomain) { score += 15; reasons.push("Recognised procurement or tender source signal"); }
+  else if (buyerOwnedDomain) { score += 10; reasons.push("Government or institutional source domain"); }
+  if (deadline) { score += 5; reasons.push("Submission or closing-date evidence"); }
+  if (quantity) { score += 5; reasons.push("Quantity or scale specified"); }
+  if (specifications) { score += 5; reasons.push("Scope or technical requirements present"); }
+
   if (item.published_date && !Number.isNaN(Date.parse(item.published_date))) {
     const ageDays = (Date.now() - Date.parse(item.published_date)) / 86400000;
-    if (ageDays <= 30) { score += 10; reasons.push("Published within the last 30 days"); }
-    else if (ageDays <= 90) { score += 5; reasons.push("Published within the last 90 days"); }
+    if (ageDays <= 30) { score += 5; reasons.push("Published within 30 days"); }
+    else if (ageDays <= 90) { score += 3; reasons.push("Published within 90 days"); }
     else if (ageDays > 365) { score -= 20; reasons.push("Source is more than one year old"); }
+  } else {
+    reasons.push("Publication date not supplied — recency unverified");
   }
-  if (guide) { score -= 45; reasons.push("Educational, template or generic content penalty"); }
-  if (closed) { score -= 35; reasons.push("Closed, awarded or cancelled opportunity penalty"); }
-  if (!intent) reasons.push("No clear active buyer request detected");
-  if (!buyer) reasons.push("Buyer organisation not clearly evidenced");
+  if (guide) { score -= 55; reasons.push("Generic educational or template content rejected"); }
+  if (closed) { score -= 50; reasons.push("Closed, awarded or cancelled opportunity rejected"); }
+  if (!formalNotice && !directBuyerAsk) reasons.push("No explicit live procurement or buyer request detected");
+  if (!buyer) reasons.push("Buyer identity needs verification");
   score = Math.max(0, Math.min(100, score));
-  const eligible = score >= 90 && intent && !guide && !closed;
-  return { score, status: eligible ? "shortlisted" : score >= 75 ? "investigate" : score >= 50 ? "needs_review" : "rejected", demandType: guide ? "informational" : closed ? "closed_opportunity" : intent ? "buyer_request_candidate" : "unclear", reasons, eligible };
-}
 
+  const hasBuyerIntent = formalNotice || directBuyerAsk;
+  const credibleSource = procurementDomain || buyerOwnedDomain;
+  const eligible = score >= 90 && hasBuyerIntent && credibleSource && !guide && !closed;
+  return {
+    score,
+    status: eligible ? "shortlisted" : score >= 70 ? "investigate" : score >= 45 ? "needs_review" : "rejected",
+    demandType: guide ? "informational" : closed ? "closed_opportunity" : hasBuyerIntent ? "buyer_request_candidate" : "unclear",
+    reasons,
+    eligible
+  };
+}
 export async function POST(request: NextRequest) {
   const apiKey = process.env.TAVILY_API_KEY;
   if (!apiKey) return NextResponse.json({ ok: false, error: "Live search is not configured yet. Add TAVILY_API_KEY to the Vercel project and redeploy." }, { status: 503 });
@@ -52,8 +72,8 @@ export async function POST(request: NextRequest) {
     const query = typeof body.query === "string" ? body.query.trim() : "";
     if (query.length > 180) return NextResponse.json({ ok: false, error: "Search terms must be 180 characters or fewer." }, { status: 400 });
     const demandQuery = query
-      ? `(${query}) (request for proposal OR request for quotation OR tender OR procurement OR seeking supplier OR looking for vendor OR purchase requirement OR contract opportunity)`
-      : `(request for proposal OR request for quotation OR tender OR procurement OR seeking supplier OR looking for vendor OR purchase requirement) global commercial demand opportunities`;
+      ? `Find live, currently open buyer procurement opportunities for ${query}: official tender notices, requests for quotation (RFQ), requests for proposal (RFP), invitations to bid, supplier requests and company purchasing requirements. Prioritise original buyer or official procurement portal pages with submission instructions, scope, quantities and closing dates. Exclude explainers, templates, blogs, training pages, awarded or expired contracts.`
+      : `Find current global commercial buying demand across all industries and countries: live official tenders, requests for quotation (RFQ), requests for proposal (RFP), invitations to bid, supplier requests and company purchasing requirements. Prioritise original buyer notices and official procurement portals. Include products and services, public and private buyers, with submission instructions, scope, quantities or deadlines where available. Exclude procurement guides, templates, blogs, news summaries, awarded and expired opportunities.`;
 
     const response = await fetch("https://api.tavily.com/search", {
       method: "POST",
