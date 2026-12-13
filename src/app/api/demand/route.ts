@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
            COUNT(*) FILTER (WHERE discovered_at >= date_trunc('day', NOW()))::int AS added_today,
            COUNT(*) FILTER (WHERE status IN ('needs_review','new'))::int AS needs_review,
            COUNT(*) FILTER (WHERE qualification_score >= 20)::int AS shortlisted,
+           COUNT(*) FILTER (WHERE status = 'human_accepted')::int AS human_accepted,
+           COUNT(*) FILTER (WHERE status = 'human_rejected')::int AS human_rejected,
            COUNT(*) FILTER (WHERE buyer_verification_status = 'verified')::int AS verified_buyers,
            COUNT(*) FILTER (WHERE buyer_verification_status IS DISTINCT FROM 'verified')::int AS pending_buyer_checks,
            COUNT(*) FILTER (WHERE supplier_match_status IN ('matched','candidates_found_unverified'))::int AS supplier_matched,
@@ -53,6 +55,16 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    if (body.action === "accept" || body.action === "reject") {
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!id) return NextResponse.json({ ok:false, error:"Choose a demand lead first." }, { status:400 });
+      const status = body.action === "accept" ? "human_accepted" : "human_rejected";
+      const updated = await pool.query("UPDATE demand_signals SET status=$2, updated_at=NOW() WHERE id=$1 RETURNING id,title,status", [id,status]);
+      if (!updated.rowCount) return NextResponse.json({ ok:false, error:"Demand lead not found." }, { status:404 });
+      const activityAction = body.action === "accept" ? "demand_human_accepted" : "demand_human_rejected";
+      await pool.query("INSERT INTO agent_activity (action,status,summary) VALUES ($1,$2,$3)", [activityAction, "completed", "Human " + body.action + "ed demand lead: " + updated.rows[0].title]);
+      return NextResponse.json({ ok:true, signal:updated.rows[0], note:"Human decision recorded. AI discovery and matching never accept leads automatically." });
+    }
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const buyerName = typeof body.buyerName === "string" ? body.buyerName.trim() : "";
