@@ -6,6 +6,23 @@ export const runtime = "nodejs";
 
 type TavilyResult = { title?: string; url?: string; content?: string; raw_content?: string; score?: number; published_date?: string };
 
+function classifyCategory(item: TavilyResult) {
+  const text = `${item.title || ""} ${item.content || ""} ${item.raw_content || ""}`.toLowerCase();
+  const rules: [string, RegExp][] = [
+    ["Energy & Renewables", /solar|wind farm|battery storage|renewable energy|power generation|electrical grid/],
+    ["Industrial & Manufacturing", /manufactur|industrial equipment|machinery|factory|production line|automation/],
+    ["Construction & Infrastructure", /construction|civil works|building works|infrastructure|roadworks|engineering works/],
+    ["IT & Technology", /software|cloud services|cybersecurity|information technology|data centre|it services/],
+    ["Transport & Logistics", /logistics|freight|transport|shipping|fleet|warehousing/],
+    ["Healthcare & Medical", /medical supplies|healthcare|hospital equipment|pharmaceutical|clinical/],
+    ["Food & Agriculture", /agriculture|food supply|farming|fertilizer|grain|livestock/],
+    ["Professional Services", /consulting|audit services|legal services|training services|professional services/],
+    ["Facilities & Maintenance", /facility management|cleaning services|maintenance services|security services|building maintenance/],
+    ["Water & Environment", /water treatment|waste management|environmental services|sewage|recycling/]
+  ];
+  return rules.find(([, pattern]) => pattern.test(text))?.[0] || "Other / Unclassified";
+}
+
 function qualifyDemand(item: TavilyResult, url: URL) {
   const title = item.title || "";
   const content = `${item.content || ""} ${item.raw_content || ""}`;
@@ -102,6 +119,9 @@ export async function POST(request: NextRequest) {
       try { validUrl = new URL(item.url); if (!["http:", "https:"].includes(validUrl.protocol)) continue; } catch { continue; }
       const content = (item.raw_content || item.content || "").slice(0, 12000);
       const qualification = qualifyDemand(item, validUrl);
+      // Persist only high-confidence, credible-source buyer opportunities. All other search hits stay transient.
+      if (!qualification.eligible) continue;
+      const category = classifyCategory(item);
       const hash = createHash("sha256").update(validUrl.toString()).digest("hex");
       try {
         const inserted = await pool.query(
@@ -111,15 +131,14 @@ export async function POST(request: NextRequest) {
             qualification_status, qualification_reasons, demand_type, qualified_at,
             source_verification_status, buyer_verification_status, supplier_match_status,
             commercial_status, deal_readiness_score)
-           VALUES ($1,$2,'Unclassified',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'content_retrieved','unverified','not_started','not_assessed',0)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'content_retrieved','unverified','not_started','not_assessed',0)
            ON CONFLICT (content_hash) DO NOTHING
            RETURNING id`,
-          [item.title.slice(0,240), content || null, validUrl.hostname, validUrl.toString(),
+          [item.title.slice(0,240), content || null, category, validUrl.hostname, validUrl.toString(),
            item.published_date || null, content || "No extractable evidence supplied by source.",
            typeof item.score === "number" ? Math.max(0, Math.min(1, item.score)) : null,
-           qualification.status === "shortlisted" ? "qualified" : "needs_review", hash,
-           qualification.score, qualification.status, JSON.stringify(qualification.reasons),
-           qualification.demandType, qualification.eligible ? new Date() : null]
+           "qualified", hash, qualification.score, qualification.status, JSON.stringify(qualification.reasons),
+           qualification.demandType, new Date()]
         );
         if (inserted.rowCount) saved.push(validUrl.toString());
       } catch (dbError) {
@@ -131,6 +150,7 @@ export async function POST(request: NextRequest) {
       query: query || "Global demand scan",
       searchedAt: new Date().toISOString(),
       results: results.map((item) => ({
+        category: classifyCategory(item),
         title: item.title || "Untitled source",
         url: item.url || "",
         content: item.content || "No source summary was provided.",
@@ -140,7 +160,7 @@ export async function POST(request: NextRequest) {
       })),
       savedCount: saved.length,
       shortlistedCount: results.filter((item) => item.url && qualifyDemand(item, new URL(item.url)).eligible).length,
-      note: "Scores measure evidence strength only. A source is not a verified buyer lead or deal-ready opportunity until buyer identity, live demand, supplier fit and commercial feasibility are separately verified. No profit or win rate is guaranteed."
+      note: "Only high-confidence shortlisted records are saved. Scores measure evidence strength only. A source is not a verified buyer lead or deal-ready opportunity until buyer identity, live demand, supplier fit and commercial feasibility are separately verified. No profit or win rate is guaranteed."
     });
   } catch (error) {
     console.error("demand_search_failed", error);
