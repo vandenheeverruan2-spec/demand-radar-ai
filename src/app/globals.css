@@ -21,3 +21,5 @@
 @media(max-width:720px){.form-grid{grid-template-columns:1fr}.form-actions{align-items:stretch;flex-direction:column}.form-actions .primary-btn{width:100%}.app-alert{align-items:flex-start}.signal-source{max-width:100%;overflow-wrap:anywhere}}
 
 .load-more-wrap{display:flex;justify-content:center;padding:14px;background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 9px 9px}.load-more{padding:10px 16px}.load-more:disabled{opacity:.6;cursor:wait}
+
+.status-qualified{background:#e7f7ed;color:#126b35;border:1px solid #b8e4c6}
