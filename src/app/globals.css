@@ -64,3 +64,31 @@
 .supplier-directory-card .candidate-links{align-items:center;justify-content:space-between;margin-top:12px}
 .supplier-directory-card .candidate-links button{white-space:nowrap}
 @media(max-width:720px){.supplier-directory-grid{grid-template-columns:1fr}.supplier-directory-card{padding:13px}}
+
+
+/* Clear, consistent page hierarchy and mobile-safe heading layout */
+.page-content{width:100%;min-width:0}
+.welcome-row{align-items:flex-start}
+.welcome-row>div{min-width:0;flex:1}
+.welcome-row h1,.section-heading h2,.investigation-panel h2{line-height:1.25;overflow-wrap:anywhere}
+.section-heading{gap:16px;align-items:flex-start}
+.section-heading>div{min-width:0}
+.notice>div:nth-child(2){min-width:0}
+.notice span{line-height:1.5}
+.attention-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:18px}
+.attention-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.attention-item{min-width:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:#fafafa;border:1px solid #ececef;border-radius:8px;padding:14px}
+.attention-item strong,.attention-item small{line-height:1.4;overflow-wrap:anywhere}
+.inbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 15px;margin:0 0 12px}
+.inbox-toolbar>div{display:grid;gap:4px;min-width:0}
+.inbox-toolbar>div strong{font-size:11px}
+.inbox-toolbar>div span{font-size:9px;color:var(--muted)}
+.inbox-toolbar label{display:flex;align-items:center;gap:8px;font-size:10px;color:#555;white-space:nowrap}
+.inbox-toolbar select{max-width:220px;border:1px solid #e3e3e6;border-radius:6px;padding:8px;background:#fff;color:#222;font-size:10px}
+.signal-row{flex-wrap:wrap;align-items:flex-start}
+.signal-main{overflow-wrap:anywhere}
+.signal-main strong{line-height:1.45;overflow-wrap:anywhere}
+.signal-main span{line-height:1.45;overflow-wrap:anywhere}
+.signal-meta,.signal-source{overflow-wrap:anywhere}
+@media(max-width:900px){.attention-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.attention-panel{padding:13px}.inbox-toolbar{align-items:stretch;flex-direction:column}.inbox-toolbar label{justify-content:space-between}.inbox-toolbar select{flex:1;max-width:65%}.section-heading{align-items:flex-start}.signal-row{gap:9px}.signal-main{min-width:100%;order:2}.signal-symbol{order:1}.signal-meta,.signal-source{order:3}.signal-row>.status{order:4}.signal-row>.filter-btn{order:5}}
