@@ -10,7 +10,7 @@ function terms(value: string) {
 function overlap(need: string[], evidence: string[]) {
   if (!need.length || !evidence.length) return 0;
   const set = new Set(evidence);
-  return Math.round(100 * need.filter(x => set.has(x)).length / Math.max(1, Math.min(need.length, 12)));
+  return Math.round(100 * need.filter(x => set.has(x)).length / Math.max(1, need.length));
 }
 type DemandRow = { id:string; title:string; description:string|null; category:string|null; quantity:string|null; evidence_summary:string|null; country:string|null; buyer_name:string|null; source_url:string|null };
 type SupplierRow = { id:string; legal_name:string; website:string|null; country:string|null; industry:string|null; identity_status:string; evidence_text:string; official_pages:number; capability_evidence:number; verified_evidence:number };
@@ -20,11 +20,11 @@ function scoreMatch(demand: DemandRow, supplier: SupplierRow) {
   const evidence = [supplier.industry, supplier.evidence_text, supplier.legal_name].filter(Boolean).join(" ");
   const keyword = overlap(terms(requirement), terms(evidence));
   const categoryFit = demand.category && supplier.industry && (supplier.industry.toLowerCase().includes(demand.category.toLowerCase()) || demand.category.toLowerCase().includes(supplier.industry.toLowerCase())) ? 15 : 0;
-  const geoFit = !demand.country || !supplier.country ? 0 : demand.country.toLowerCase() === supplier.country.toLowerCase() ? 10 : 3;
+  const geoFit = !demand.country || !supplier.country ? 0 : demand.country.toLowerCase() === supplier.country.toLowerCase() ? 10 : 0;
   const officialEvidence = supplier.official_pages > 0 ? 10 : 0;
-  const capabilityEvidence = supplier.capability_evidence > 0 ? 10 : 0;
+  const capabilityEvidence = supplier.capability_evidence > 0 ? 15 : 0;
   const verifiedEvidence = supplier.verified_evidence > 0 ? 15 : 0;
-  const raw = Math.min(100, Math.round(keyword * 0.5 + categoryFit + geoFit + officialEvidence + capabilityEvidence + verifiedEvidence));
+  const raw = Math.min(100, Math.round(keyword * 0.45 + Math.min(categoryFit,10) + Math.min(geoFit,5) + officialEvidence + capabilityEvidence + verifiedEvidence));
   const verifiedGate = supplier.identity_status === "verified" && supplier.verified_evidence > 0;
   const score = verifiedGate ? raw : Math.min(raw, 69);
   const gaps: string[] = [];
@@ -91,9 +91,9 @@ export async function POST(request: NextRequest) {
     }
     const supplierResult = await pool.query(`
       SELECT s.id,s.legal_name,s.website,s.country,s.industry,s.identity_status,
-             COALESCE(string_agg(e.claim,' '),'') AS evidence_text,
-             COUNT(*) FILTER (WHERE e.claim_type IN ('supplier_investigation','official_page'))::int AS official_pages,
-             COUNT(*) FILTER (WHERE e.claim_type IN ('capability','products_services','supplier_investigation'))::int AS capability_evidence,
+             COALESCE(string_agg(e.claim,' ') FILTER (WHERE e.claim_type IN ('products_services','capability','discovery_search')),'') AS evidence_text,
+             COUNT(*) FILTER (WHERE e.claim_type IN ('official_page','products_services'))::int AS official_pages,
+             COUNT(*) FILTER (WHERE e.claim_type IN ('capability','products_services'))::int AS capability_evidence,
              COUNT(*) FILTER (WHERE e.verified=true)::int AS verified_evidence
       FROM suppliers s LEFT JOIN supplier_evidence e ON e.supplier_id=s.id
       GROUP BY s.id
