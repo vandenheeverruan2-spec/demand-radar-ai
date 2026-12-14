@@ -113,11 +113,12 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         api_key: apiKey,
         query: demandQuery,
-        search_depth: "advanced",
+        // Budget mode: one credit per request. Deep source extraction is reserved for deliberate investigation.
+        search_depth: "basic",
         topic: "general",
-        max_results: 20,
+        max_results: 10,
         include_answer: false,
-        include_raw_content: true
+        include_raw_content: false
       }),
       signal: AbortSignal.timeout(25000)
     });
@@ -199,6 +200,7 @@ export async function POST(request: NextRequest) {
         };
       }),
       savedCount: saved.length,
+      searchCost: { mode: "budget", estimatedCredits: 1, note: "Basic search; deeper research is reserved for selected leads." },
       shortlistedCount: results.filter((item) => {
         const parsed = parsedUrls.get(item);
         return Boolean(parsed && qualifyDemand(item, parsed).eligible);
