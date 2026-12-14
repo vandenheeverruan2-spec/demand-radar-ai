@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
                 COALESCE((SELECT json_agg(json_build_object('supplier_id', s.id, 'supplier_name', s.legal_name, 'website', s.website, 'fit_score', m.fit_score, 'status', m.status) ORDER BY m.fit_score DESC)
                           FROM matches m JOIN suppliers s ON s.id = m.supplier_id WHERE m.demand_signal_id = demand_signals.id), '[]'::json) AS supplier_candidates
          FROM demand_signals
-         WHERE qualification_score >= 20 OR qualification_status IS NULL
+         WHERE (qualification_score >= 50 AND demand_type = 'buyer_request_candidate') OR (qualification_score IS NULL AND status IN ('needs_review','human_accepted'))
          ORDER BY COALESCE(qualification_score, 0) DESC, discovered_at DESC
          LIMIT $1 OFFSET $2`,
         [limit, offset]
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
            COUNT(*)::int AS total,
            COUNT(*) FILTER (WHERE discovered_at >= date_trunc('day', NOW()))::int AS added_today,
            COUNT(*) FILTER (WHERE status IN ('needs_review','new'))::int AS needs_review,
-           COUNT(*) FILTER (WHERE qualification_score >= 20)::int AS shortlisted,
+           COUNT(*) FILTER (WHERE qualification_score >= 50 AND demand_type = 'buyer_request_candidate')::int AS shortlisted,
            COUNT(*) FILTER (WHERE status = 'human_accepted')::int AS human_accepted,
            COUNT(*) FILTER (WHERE status = 'human_rejected')::int AS human_rejected,
            COUNT(*) FILTER (WHERE buyer_verification_status = 'verified')::int AS verified_buyers,
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
            COUNT(*) FILTER (WHERE supplier_match_status IN ('matched','candidates_found_unverified'))::int AS supplier_matched,
            COUNT(*) FILTER (WHERE commercial_status = 'feasible' AND buyer_verification_status = 'verified' AND supplier_match_status = 'matched')::int AS deal_ready
          FROM demand_signals
-         WHERE qualification_score >= 20 OR qualification_status IS NULL`
+         WHERE (qualification_score >= 50 AND demand_type = 'buyer_request_candidate') OR (qualification_score IS NULL AND status IN ('needs_review','human_accepted'))`
       ),
       pool.query(`SELECT id,title,description,buyer_name,category,country,source_name,source_url,discovered_at,status,qualification_score FROM demand_signals WHERE status='human_accepted' ORDER BY updated_at DESC LIMIT 100`)
     ]);
