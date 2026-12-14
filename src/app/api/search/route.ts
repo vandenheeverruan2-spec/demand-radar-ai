@@ -78,7 +78,9 @@ function qualifyDemand(item: TavilyResult, url: URL) {
 
   const hasBuyerIntent = formalNotice || directBuyerAsk;
   const credibleSource = procurementDomain || buyerOwnedDomain;
-  const eligible = score >= 20 && !guide && !closed;
+  // A score alone never makes a lead. Require explicit buying intent, a credible source,
+  // an identifiable buyer signal and a minimum evidence score.
+  const eligible = score >= 50 && hasBuyerIntent && credibleSource && buyer && !guide && !closed;
   const strengths = reasons.filter((reason) => !/needs verification|not supplied|not detected|rejected|more than one year/i.test(reason));
   const weaknesses = reasons.filter((reason) => /needs verification|not supplied|not detected|rejected|more than one year/i.test(reason));
   if (!hasBuyerIntent) weaknesses.push("No explicit tender, RFQ, RFP or direct buyer request detected");
@@ -125,12 +127,22 @@ export async function POST(request: NextRequest) {
     }
     const payload = await response.json();
     const results: TavilyResult[] = Array.isArray(payload.results) ? payload.results : [];
-    const saved = [];
+    const saved: string[] = [];
     const savedIds = new Map<string, string>();
+    const parsedUrls = new Map<TavilyResult, URL>();
+    for (const item of results) {
+      if (!item.url) continue;
+      try {
+        const parsed = new URL(item.url);
+        if (["http:", "https:"].includes(parsed.protocol)) parsedUrls.set(item, parsed);
+      } catch {
+        // Invalid provider URLs remain visible as unqualified raw results; they are never persisted.
+      }
+    }
     for (const item of results) {
       if (!item.url || !item.title) continue;
-      let validUrl: URL;
-      try { validUrl = new URL(item.url); if (!["http:", "https:"].includes(validUrl.protocol)) continue; } catch { continue; }
+      const validUrl = parsedUrls.get(item);
+      if (!validUrl) continue;
       const content = (item.raw_content || item.content || "").slice(0, 12000);
       const qualification = qualifyDemand(item, validUrl);
       // Persist only high-confidence, credible-source buyer opportunities. All other search hits stay transient.
@@ -169,19 +181,29 @@ export async function POST(request: NextRequest) {
       ok: true,
       query: query || "Global demand scan",
       searchedAt: new Date().toISOString(),
-      results: results.map((item) => ({
-        id: savedIds.get(item.url || "") || null,
-        category: classifyCategory(item),
-        title: item.title || "Untitled source",
-        url: item.url || "",
-        content: item.content || "No source summary was provided.",
-        publishedDate: item.published_date || null,
-        score: typeof item.score === "number" ? item.score : null,
-        qualification: qualifyDemand(item, new URL(item.url || "https://unknown.invalid"))
-      })),
+      results: results.map((item) => {
+        const parsed = parsedUrls.get(item);
+        const qualification = parsed
+          ? qualifyDemand(item, parsed)
+          : { score: 0, status: "weak_signal", demandType: "unclear", reasons: ["Invalid or missing source URL"], strengths: [], weaknesses: ["Source URL could not be validated"], eligible: false };
+        return {
+          id: savedIds.get(item.url || "") || null,
+          category: classifyCategory(item),
+          title: item.title || "Untitled source",
+          url: item.url || "",
+          content: item.content || "No source summary was provided.",
+          publishedDate: item.published_date || null,
+          searchProviderScore: typeof item.score === "number" ? item.score : null,
+          qualification,
+          saved: Boolean(savedIds.get(item.url || ""))
+        };
+      }),
       savedCount: saved.length,
-      shortlistedCount: results.filter((item) => item.url && qualifyDemand(item, new URL(item.url)).eligible).length,
-      note: "Signals scoring 20+ are saved for review; very weak hits remain visible in search results. Scores measure public evidence strength, not buyer verification or win probability. Human checks are required before any commercial action."
+      shortlistedCount: results.filter((item) => {
+        const parsed = parsedUrls.get(item);
+        return Boolean(parsed && qualifyDemand(item, parsed).eligible);
+      }).length,
+      note: "Only opportunities scoring 50+ with explicit buyer intent, credible source evidence and an identifiable buyer signal are saved. Search-provider relevance and our qualification score are separate measures. Scores are evidence strength, not win probability. Human approval is required before commercial action."
     });
   } catch (error) {
     console.error("demand_search_failed", error);
